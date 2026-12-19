@@ -8,7 +8,6 @@ const links = [
   { href: '/entrainement', label: 'Entraînement' },
   { href: '/examen-blanc', label: 'Examen blanc' },
   { href: '/fiches', label: 'Fiches' },
-  { href: '/progression', label: 'Ma progression' },
   { href: '/tarifs', label: 'Tarifs' },
   { href: '/associations', label: 'Associations' },
 ];
@@ -28,7 +27,7 @@ export function SiteHeader() {
           <Link href="/entrainement" className={buttonClasses('primary', 'min-h-11 px-4 text-petit max-sm:hidden')}>
             S’entraîner
           </Link>
-          <MobileMenu links={links} />
+          <MobileMenu />
         </nav>
       </div>
     </header>

@@ -23,7 +23,20 @@ export type AnalyticsType =
   | 'checkout_start'
   | 'purchase'
   | 'paywall_view'
-  | 'premium_click';
+  | 'premium_click'
+  | 'series_start'
+  | 'series_first_answer'
+  | 'series_finish'
+  // Entonnoir du compte (audit conversion du 21/11/2026, P1-5) : essai sans compte commencé, invitation à créer un
+  // compte vue puis cliquée (lieu dans `place`), formulaire d'inscription affiché, adresse email confirmée.
+  | 'trial_start'
+  | 'account_wall_view'
+  | 'account_wall_click'
+  | 'signup_start'
+  | 'email_confirmed'
+  // Retour des visiteurs (brainstorm du 21/11/2026, section 9) : envoyé par le navigateur au premier jour, puis au premier
+  // retour entre le 2e et le 7e jour et entre le 8e et le 30e jour. Tranche dans `place` (j1, j2-7, j8-30), sans empreinte.
+  | 'return_day';
 
 /** Canal d'acquisition lisible (utm_source ou site d'origine), réduit à quelques caractères sûrs. */
 export const normalizeChannel = (channel: string | undefined | null) => {
@@ -36,7 +49,7 @@ export const normalizeChannel = (channel: string | undefined | null) => {
  * mais change chaque jour et dépend d'un secret serveur. On ne peut donc ni suivre une personne dans le temps,
  * ni retrouver son identifiant.
  */
-const dailyFingerprint = (learnerKey: string, day: Date) =>
+export const dailyFingerprint = (learnerKey: string, day: Date) =>
   createHmac('sha256', config.appSecret).update(`stats:${day.toISOString().slice(0, 10)}:${learnerKey}`).digest('hex').slice(0, 32);
 
 /**

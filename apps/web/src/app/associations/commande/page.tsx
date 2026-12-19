@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { FormAlert } from '@/components/form';
 import { OrganizationCheckoutForm } from '@/components/organizations/checkout-form';
 import { apiGet, getMe } from '@/lib/api';
 import type { OrganizationOffer } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata: Metadata = { title: 'Commander des places', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export default async function OrganizationOrderPage({ searchParams }: { searchPa
         </Link>
       </p>
       <div className="mt-4">
-        <Eyebrow>Associations et structures</Eyebrow>
+        <Breadcrumbs items={[{ name: 'Associations', href: '/associations' }, { name: 'Commander des places', href: '/associations/commande' }]} structuredData={false} />
       </div>
       <h1 className="mt-2 text-[2.125rem] leading-tight">Commander des places</h1>
       <div className="mt-8 rounded-carte border border-ligne bg-white p-6 shadow-carte">

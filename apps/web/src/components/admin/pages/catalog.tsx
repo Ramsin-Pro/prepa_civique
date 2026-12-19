@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { send } from '@/lib/client';
 import { formatPrice } from '@/lib/labels';
+import { externalUrl } from '@/lib/navigation';
 import {
   Card,
   ErrorNotice,
@@ -86,8 +87,9 @@ export function SourcesAdmin() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-bold">{source.label}</p>
-                  {source.url && (
-                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="break-all text-sapin-700 underline underline-offset-4">
+                  {source.url && !externalUrl(source.url) && <p className="break-all font-bold text-brique-700">Adresse refusée (ni http ni https) : {source.url}</p>}
+                  {externalUrl(source.url) && (
+                    <a href={externalUrl(source.url)} target="_blank" rel="noopener noreferrer" className="break-all text-sapin-700 underline underline-offset-4">
                       {source.url}
                     </a>
                   )}
@@ -123,7 +125,7 @@ function SourceFields({
   onCancel?: () => void;
 }) {
   return (
-    <form onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-2">
+    <form method="post" onSubmit={onSubmit} className="grid gap-2 sm:grid-cols-2">
       <label className="grid gap-1 text-petit font-bold sm:col-span-2">
         Libellé
         <input name="label" required minLength={3} defaultValue={source?.label} className={`${inputSmall} font-normal`} />
@@ -289,7 +291,7 @@ function PlanFields({
   withCode?: boolean;
 }) {
   return (
-    <form onSubmit={onSubmit} className="mt-2 grid gap-3">
+    <form method="post" onSubmit={onSubmit} className="mt-2 grid gap-3">
       <fieldset disabled={readOnly || pending} className="grid min-w-0 gap-3 sm:grid-cols-4">
         {withCode && (
           <label className="grid gap-1 text-petit font-bold">
@@ -411,7 +413,7 @@ export function QuestionImport() {
       />
       {action.error && <ErrorNotice message={action.error} />}
       {options.error && <ErrorNotice message={options.error} />}
-      <form onSubmit={submit} className="mt-6 grid max-w-2xl gap-4 rounded-carte border border-ligne bg-white p-5 shadow-carte">
+      <form method="post" onSubmit={submit} className="mt-6 grid max-w-2xl gap-4 rounded-carte border border-ligne bg-white p-5 shadow-carte">
         <label className="grid gap-1 text-petit font-bold">
           Fichier JSON
           <input type="file" accept="application/json,.json" onChange={read} className="text-petit font-normal" />

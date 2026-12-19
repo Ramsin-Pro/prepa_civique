@@ -1,5 +1,6 @@
 import { apiGet } from '@/lib/api';
 import { formatPrice } from '@/lib/labels';
+import { cheapestPlan } from '@/lib/plans';
 import { ogContentType, ogImage, ogSize } from '@/lib/og';
 import type { Plan } from '@/lib/types';
 
@@ -11,12 +12,12 @@ export const dynamic = 'force-dynamic';
 
 export default async function Image() {
   const catalog = await apiGet<{ plans: Plan[] }>('/api/plans').catch(() => null);
-  const pass = catalog?.plans[0];
+  const pass = catalog ? cheapestPlan(catalog.plans) : undefined;
   return ogImage({
     eyebrow: 'Tarifs',
     title: 'Gratuit pour commencer. Premium sans abonnement.',
     subtitle: pass
-      ? `Pass ${Math.round(pass.durationDays / 30)} mois : ${formatPrice(pass.priceCents, pass.currency).replace(/\s/g, ' ')} TTC, payé une seule fois · Offre de groupe pour les associations`
+      ? `Pass Premium dès ${formatPrice(pass.priceCents, pass.currency).replace(/\s/g, ' ')} TTC, payé une seule fois · Offre de groupe pour les associations`
       : 'Payé une seule fois, sans renouvellement automatique · Offre de groupe pour les associations',
   });
 }

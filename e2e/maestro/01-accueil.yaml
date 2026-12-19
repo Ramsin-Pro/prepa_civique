@@ -5,10 +5,14 @@ name: Accueil et accès à l'entraînement
 - assertVisible: "Préparez l’examen civique.*"
 - assertVisible: "Tester mes connaissances"
 - assertVisible: "Choisir mon parcours"
-- assertVisible: "Sans inscription pour commencer"
+- assertVisible: "Essayez 40 questions sans inscription"
 - tapOn: "S’entraîner"
 - assertVisible: "Entraînez-vous à votre rythme"
-- assertVisible: "Mes révisions"
-- assertVisible: "Série mélangée"
+# La prochaine étape d'abord, puis les thèmes ; les autres modes sont plus bas
+- assertVisible: "Par où commencer ?"
+- scrollUntilVisible:
+    element: "Série mélangée"
+    direction: DOWN
+- assertVisible: "À revoir"
 - openLink: http://localhost:3001/parcours
 - assertVisible: "Quelle démarche préparez-vous ?"

@@ -6,6 +6,12 @@
       "notion": "droits-fondamentaux",
       "title": "Les droits fondamentaux",
       "summary": "Les droits fondamentaux sont les droits essentiels de chaque personne : liberté, égalité, dignité. La Constitution les garantit. La plupart protègent toutes les personnes qui vivent en France, françaises ou étrangères.",
+      "essentials": [
+        "La Constitution garantit à chaque personne des droits essentiels : la liberté, l’égalité et la dignité.",
+        "La plupart de ces droits protègent aussi les personnes étrangères qui vivent en France.",
+        "La peine de mort est abolie, et les violences sont interdites, même dans le couple et la famille."
+      ],
+      "memoryTip": "« Les hommes naissent et demeurent libres et égaux en droits » : c’est la première phrase de la Déclaration de 1789.",
       "keyPoints": [
         "La Constitution de la Ve République (1958) protège les droits fondamentaux. Son préambule renvoie à trois textes : la Déclaration des droits de l’homme et du citoyen de 1789, le Préambule de 1946 et la Charte de l’environnement de 2004.",
         "La Déclaration de 1789, adoptée au début de la Révolution française, dit : « Les hommes naissent et demeurent libres et égaux en droits. » Elle garantit notamment l’égalité devant la loi et la liberté d’opinion et d’expression.",
@@ -61,13 +67,19 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : IVG jusqu’à la fin de la 14e semaine de grossesse, sans condition d’âge (service-public.gouv.fr, fiche F1551, vérifiée par service-public le 07/10/2025) ; liberté d’IVG dans la Constitution (article 34, loi constitutionnelle du 8 mars 2024). Peine de mort : loi du 9 octobre 1981 et article 66-1 (2007). « Environnement sain » résume l’article 1er de la Charte (« équilibré et respectueux de la santé »). Présomption d’innocence : Déclaration de 1789, article 9. Droits des étrangers : Conseil constitutionnel, décision n° 93-325 DC du 13 août 1993. Garde à vue : service-public, fiche F14837. Le mariage de deux personnes de même sexe (Code civil, article 143, loi du 17 mai 2013) n’est pas cité : à ajouter si la relecture le juge utile."
+      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : IVG jusqu’à la fin de la 14e semaine de grossesse, sans condition d’âge (service-public.gouv.fr, fiche F1551, vérifiée par service-public le 07/10/2025) ; liberté d’IVG dans la Constitution (article 34, loi constitutionnelle du 8 mars 2024). Peine de mort : loi du 9 octobre 1981 et article 66-1 (2007). « Environnement sain » résume l’article 1er de la Charte (« équilibré et respectueux de la santé »). Présomption d’innocence : Déclaration de 1789, article 9. Droits des étrangers : Conseil constitutionnel, décision n° 93-325 DC du 13 août 1993. Garde à vue : service-public, fiche F14837. Le mariage de deux personnes de même sexe (Code civil, article 143, loi du 17 mai 2013) n’est pas cité : à ajouter si la relecture le juge utile. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "obligations-et-devoirs",
       "notion": "obligations-et-devoirs",
       "title": "Les obligations et les devoirs",
       "summary": "Toute personne qui vit en France doit respecter la loi, quelle que soit sa nationalité. Les libertés ont des limites, pour protéger les autres et l’ordre public. Ne pas respecter la loi expose à une sanction, comme une amende ou la prison.",
+      "essentials": [
+        "Si vous vivez en France, vous devez respecter la loi, quelle que soit votre nationalité.",
+        "La loi est la même pour tous : ni la religion ni la coutume ne permettent d’y échapper.",
+        "Vous devez aussi déclarer vos revenus chaque année, même s’ils sont faibles."
+      ],
+      "memoryTip": "Du moins grave au plus grave : la contravention (le tapage nocturne), le délit (le vol), le crime (le meurtre).",
       "keyPoints": [
         "Seule la loi peut fixer les limites des libertés (Déclaration de 1789, article 4). Elle les limite pour protéger les droits des autres et l’ordre public : la sécurité, la tranquillité, la salubrité et la dignité humaine.",
         "La loi est la même pour tous : ni la religion ni la coutume ne permettent d’y échapper. Par exemple, il est interdit d’être marié à plusieurs personnes en même temps.",
@@ -123,7 +135,7 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Vérifié le 31/10/2026 : déclaration des revenus même faibles (fiche F358, vérifiée par service-public le 05/06/2026) ; jurés : nationalité française, plus de 23 ans, inscription sur les listes électorales (fiche F1540, vérifiée le 27/03/2026) ; non-assistance à personne en danger (Code pénal, article 223-6 ; fiche F34551, vérifiée le 05/06/2026) ; tapage nocturne classé parmi les contraventions (justice.gouv.fr). Polygamie : Code civil, article 147, et Code pénal, article 433-20 (bigamie). Gendarmerie : Code de la sécurité intérieure, article L421-1. Les quatre éléments de l’ordre public reprennent l’annexe I de l’arrêté du 10 octobre 2025. Aucun montant d’amende n’est cité (montants pour abandon de déchets modifiés en juin 2026). Numéros d’urgence à revérifier s’ils changent."
+      "reviewNote": "Vérifié le 31/10/2026 : déclaration des revenus même faibles (fiche F358, vérifiée par service-public le 05/06/2026) ; jurés : nationalité française, plus de 23 ans, inscription sur les listes électorales (fiche F1540, vérifiée le 27/03/2026) ; non-assistance à personne en danger (Code pénal, article 223-6 ; fiche F34551, vérifiée le 05/06/2026) ; tapage nocturne classé parmi les contraventions (justice.gouv.fr). Polygamie : Code civil, article 147, et Code pénal, article 433-20 (bigamie). Gendarmerie : Code de la sécurité intérieure, article L421-1. Les quatre éléments de l’ordre public reprennent l’annexe I de l’arrêté du 10 octobre 2025. Aucun montant d’amende n’est cité (montants pour abandon de déchets modifiés en juin 2026). Numéros d’urgence à revérifier s’ils changent. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     }
   ]
 }

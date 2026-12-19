@@ -75,6 +75,48 @@
   }
 }
 
+/* Barre de défilement aux couleurs du site : poignée vert sapin sur fond papier, bien visible (largeur normale, pas
+   « fine », pour les personnes qui la prennent à la souris). Navigateurs récents : scrollbar-color ; les autres
+   (Safari, anciens Chrome) : les pseudo-éléments ::-webkit-scrollbar. */
+@layer base {
+  html {
+    scrollbar-color: var(--color-sapin-500) var(--color-papier);
+  }
+
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-papier);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-sapin-500);
+    border: 3px solid var(--color-papier);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-sapin-700);
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--color-papier);
+  }
+}
+
+/* Barre de navigation du bas (téléphone) : le pied de page et les barres collées en bas restent visibles au-dessus. */
+@media (max-width: 63.99rem) {
+  :root:has(#barre-navigation) {
+    --barre-basse: calc(4rem + env(safe-area-inset-bottom));
+  }
+  body:has(#barre-navigation) {
+    padding-bottom: var(--barre-basse);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -8,6 +8,10 @@ export type Sheet = {
   slug: string;
   title: string;
   summary: string;
+  /** « L'essentiel en 3 phrases » (R16) ; vide pour une fiche qui n'en a pas encore. */
+  essentials?: string[];
+  /** Un seul repère pour mémoriser (« Retenez : … », R16), facultatif. */
+  memoryTip?: string | null;
   notion: string | null;
   keyPoints: string[];
   examples: string[];
@@ -20,6 +24,8 @@ export type Sheet = {
   updatedAt: string;
   topic: { slug: string; title: string };
   questionCount: number;
+  /** Mots du lexique présents dans la fiche, hors vocabulaire de la fiche (exercice « Les mots du thème », R15). */
+  glossary?: { term: string; definition: string }[];
   previous: { slug: string; title: string } | null;
   next: { slug: string; title: string } | null;
 };

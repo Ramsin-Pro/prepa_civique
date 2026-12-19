@@ -1,7 +1,7 @@
 import { cookies, headers as incomingHeaders } from 'next/headers';
 import { SERVICE_UNAVAILABLE, readErrorMessage } from './errors';
 import { trustedProxyHeaders } from './proxy-headers';
-import type { Me, PathSummary } from './types';
+import type { AnonymousTrial, FreeOffer, Me, PathSummary, TrainingAccess } from './types';
 
 // Appels à l'API depuis le serveur Next.js (composants serveur). Le navigateur, lui, appelle /api/...
 const API_URL = process.env.API_INTERNAL_URL ?? 'http://localhost:4001';
@@ -73,6 +73,28 @@ export async function choosePath(requested: string | undefined): Promise<{ path:
   const open = paths.filter((path) => path.active);
   const wanted = requested ?? me?.path?.slug;
   return { path: open.find((path) => path.slug === wanted) ?? open[0] ?? null, open };
+}
+
+/** Offre gratuite et essai sans compte (chiffres réglés côté API), ou null si l'API ne répond pas. */
+export async function getFreeOffer(): Promise<FreeOffer | null> {
+  try {
+    return (await apiGet<{ free: FreeOffer }>('/api/plans')).free;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Essai sans compte du visiteur (questions encore possibles), ou null pour un compte ou si l'API ne répond pas.
+ * Lu dans la réponse d'une série de révisions, la plus légère pour un visiteur.
+ */
+export async function getTrial(pathSlug: string): Promise<AnonymousTrial | null> {
+  try {
+    const query = new URLSearchParams({ path: pathSlug, mode: 'review', limit: '1' });
+    return (await apiGet<{ access: TrainingAccess }>(`/api/training/questions?${query}`, { personal: true })).access.trial;
+  } catch {
+    return null;
+  }
 }
 
 /** Compte connecté, ou null pour un visiteur anonyme. */

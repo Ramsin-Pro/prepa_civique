@@ -64,7 +64,7 @@ export function MfaSetup({ enabled, required }: { enabled: boolean; required: bo
           </button>
         </div>
       ) : (
-        <form onSubmit={enable} className="grid gap-4">
+        <form method="post" onSubmit={enable} className="grid gap-4">
           <ol className="grid list-decimal gap-2 pl-5">
             <li>Scannez ce code avec votre application.</li>
             <li>Saisissez le code à 6 chiffres qu’elle affiche.</li>

@@ -11,5 +11,5 @@ if [ -z "$DATABASE_URL" ]; then
   exit 1
 fi
 
-npx prisma migrate deploy
+npx --no-install prisma migrate deploy
 exec node dist/index.js

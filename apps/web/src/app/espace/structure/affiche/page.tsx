@@ -35,8 +35,14 @@ export default async function InvitationPosterPage() {
         <p className="mt-3 text-[1.375rem]">{poster.name} vous offre l’accès complet, gratuitement.</p>
         <div className="mt-8 grid items-center gap-8 text-left sm:grid-cols-[13rem_1fr]">
           <figure className="mx-auto w-52 sm:w-full">
-            {/* SVG produit par notre API à partir de notre propre lien d'invitation. */}
-            <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: poster.qrSvg }} />
+            {/* SVG produit par notre API à partir de notre propre lien d'invitation, affiché comme une image : dans une
+                balise <img>, un SVG ne peut exécuter aucun script, même si l'API en renvoyait un mauvais. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(poster.qrSvg)}`}
+              alt={`QR code du lien d’invitation de ${poster.name}`}
+              className="h-auto w-full"
+            />
             <figcaption className="mt-2 text-center text-petit text-encre-doux">Scannez avec l’appareil photo du téléphone</figcaption>
           </figure>
           <ol className="grid gap-4 text-[1.25rem]">

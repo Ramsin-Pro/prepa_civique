@@ -6,6 +6,7 @@ import { send } from '@/lib/client';
 import {
   Card,
   ErrorNotice,
+  confirmStatusChange,
   Loading,
   NEXT_STATUSES,
   PageTitle,
@@ -145,7 +146,7 @@ export function SheetsAdmin() {
                     <Link href={`/admin/fiches/${sheet.id}`} className="font-bold text-sapin-700 underline underline-offset-4">
                       {sheet.title}
                     </Link>
-                    <span className="block text-xs text-encre-doux">{sheet.notion ?? sheet.slug}</span>
+                    <span className="block text-petit text-encre-doux">{sheet.notion ?? sheet.slug}</span>
                   </td>
                   <td className={tdClasses}>{sheet.topic.title}</td>
                   <td className={tdClasses}>
@@ -166,6 +167,9 @@ export function SheetsAdmin() {
 
 type SheetDetail = SheetRow & {
   summary: string;
+  /** « L'essentiel en 3 phrases » et le repère « Retenez » (R16). */
+  essentials: string[];
+  memoryTip: string | null;
   position: number;
   keyPoints: string[];
   examples: string[];
@@ -203,6 +207,8 @@ export function SheetEditor({ id }: { id: number }) {
         send('PATCH', `/api/admin/sheets/${id}`, {
           title: text('title'),
           summary: text('summary'),
+          essentials: lines(text('essentials')),
+          memoryTip: text('memoryTip').trim() || null,
           notion: text('notion') || null,
           keyPoints: lines(text('keyPoints')),
           examples: lines(text('examples')),
@@ -216,6 +222,7 @@ export function SheetEditor({ id }: { id: number }) {
   }
 
   async function transition(to: ContentStatus) {
+    if (!confirmStatusChange(to)) return;
     const ok = await action.run(
       () => send('POST', `/api/admin/sheets/${id}/transition`, { to, reviewerName: reviewerName.trim() || undefined }),
       'Statut mis à jour.',
@@ -247,12 +254,14 @@ export function SheetEditor({ id }: { id: number }) {
       {action.success && <SuccessNotice message={action.success} />}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_20rem]">
-        <form key={data.updatedAt} onSubmit={save} className="grid content-start gap-4 rounded-carte border border-ligne bg-white p-5 shadow-carte">
+        <form key={data.updatedAt} method="post" onSubmit={save} className="grid content-start gap-4 rounded-carte border border-ligne bg-white p-5 shadow-carte">
           <fieldset disabled={!rights.editContent || action.pending} className="grid min-w-0 gap-4">
             <Text name="title" label="Titre" defaultValue={data.title} />
+            <Area name="essentials" label="L’essentiel en 3 phrases (une par ligne, 20 mots au plus)" defaultValue={(data.essentials ?? []).join('\n')} rows={4} />
             <Area name="summary" label="Résumé" defaultValue={data.summary} rows={4} />
             <Text name="notion" label="Notion de l’arrêté" defaultValue={data.notion ?? ''} />
             <Area name="keyPoints" label="Points clés (un par ligne)" defaultValue={data.keyPoints.join('\n')} rows={8} />
+            <Text name="memoryTip" label="Retenez : un seul repère pour mémoriser (facultatif)" defaultValue={data.memoryTip ?? ''} />
             <Area name="examples" label="Exemples (un par ligne)" defaultValue={data.examples.join('\n')} rows={4} />
             <Area
               name="vocabulary"
@@ -390,6 +399,7 @@ export function PageEditor({ id }: { id: number }) {
   }
 
   async function transition(to: ContentStatus) {
+    if (!confirmStatusChange(to)) return;
     if (await action.run(() => send('POST', `/api/admin/pages/${id}/transition`, { to }), 'Statut mis à jour.')) page.reload();
   }
 
@@ -493,7 +503,7 @@ export function GlossaryAdmin() {
       {action.error && <ErrorNotice message={action.error} />}
       {action.success && <SuccessNotice message={action.success} />}
       {rights.editContent && (
-        <form onSubmit={create} className="mt-4 grid gap-2 rounded-carte border border-ligne bg-white p-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
+        <form method="post" onSubmit={create} className="mt-4 grid gap-2 rounded-carte border border-ligne bg-white p-4 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
           <label className="grid gap-1 text-petit font-bold">
             Mot
             <input name="term" required className={`${inputSmall} font-normal`} />
@@ -514,7 +524,7 @@ export function GlossaryAdmin() {
         {shown.map((term) => (
           <li key={term.id} className="rounded-carte border border-ligne bg-white p-3 text-petit">
             {editing === term.id ? (
-              <form onSubmit={(event) => update(event, term.id)} className="grid gap-2 sm:grid-cols-[12rem_1fr_auto_auto] sm:items-center">
+              <form method="post" onSubmit={(event) => update(event, term.id)} className="grid gap-2 sm:grid-cols-[12rem_1fr_auto_auto] sm:items-center">
                 <input name="term" defaultValue={term.term} aria-label="Mot" className={inputSmall} />
                 <input name="definition" defaultValue={term.definition} aria-label="Définition" className={inputSmall} />
                 <button type="submit" className={smallPrimary}>
@@ -624,7 +634,7 @@ export function PathsAdmin() {
       <div className="mt-4 grid gap-4">
         {data.data?.paths.map((path) => (
           <Card key={path.id}>
-            <form onSubmit={(event) => savePath(event, path.id)} className="grid gap-3">
+            <form method="post" onSubmit={(event) => savePath(event, path.id)} className="grid gap-3">
               <fieldset disabled={!rights.editContent || action.pending} className="grid min-w-0 gap-3">
                 <p className="text-petit text-encre-doux">
                   {path.code} · /{path.slug} · {path.questionCount} questions · {path.learnerCount} comptes · examen blanc :{' '}
@@ -660,7 +670,7 @@ export function PathsAdmin() {
       </div>
       <h2 className="mt-8 font-texte text-[1.25rem] font-bold tracking-normal">Thèmes</h2>
       {rights.editContent && (
-        <form onSubmit={createTopic} className="mt-3 grid gap-2 rounded-carte border border-dashed border-ligne bg-white p-3 sm:grid-cols-[5rem_12rem_1fr_auto] sm:items-end">
+        <form method="post" onSubmit={createTopic} className="mt-3 grid gap-2 rounded-carte border border-dashed border-ligne bg-white p-3 sm:grid-cols-[5rem_12rem_1fr_auto] sm:items-end">
           <label className="grid gap-1 text-petit">
             Ordre
             <input name="position" type="number" min={0} defaultValue={(data.data?.topics.length ?? 0) + 1} className={inputSmall} />

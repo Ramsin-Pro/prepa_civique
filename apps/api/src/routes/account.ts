@@ -7,13 +7,16 @@ import { readReminderToken } from '../auth/reminder-token.js';
 import { endOtherSessions, endSession } from '../auth/sessions.js';
 import { revokeTokens } from '../auth/tokens.js';
 import { prisma } from '../db.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { HttpError, notFound } from '../http/errors.js';
-import { uuidParam } from '../http/params.js';
+import { idParam, uuidParam } from '../http/params.js';
 import { userLearnerKey } from '../http/learner.js';
 import { removeAccount } from '../maintenance/retention.js';
 import { config } from '../config.js';
 import { endMembership } from '../organizations/service.js';
-import { premiumUntil } from '../premium/access.js';
+import { lockEntitlements, premiumUntil } from '../premium/access.js';
+import { GUARANTEE_DAYS, guaranteeStatus, guaranteeUsed } from '../premium/guarantee.js';
+import { requestGuaranteeRefund } from '../premium/guarantee-refund.js';
 
 // Profil et abonnement (E16) : parcours, consentement marketing, mot de passe, achats,
 // export et suppression des données (droits RGPD, §9).
@@ -27,7 +30,7 @@ accountRouter.use((_req, res, next) => {
 
 accountRouter.get('/', async (req, res) => {
   const auth = requireUser(req);
-  const [user, until, orders, memberships, ownedOrganization, extensible] = await Promise.all([
+  const [user, until, orders, memberships, ownedOrganization, extensible, used] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: auth.userId },
       select: {
@@ -50,7 +53,7 @@ accountRouter.get('/', async (req, res) => {
         currency: true,
         paidAt: true,
         refundedAt: true,
-        plan: { select: { name: true } },
+        plan: { select: { name: true, audience: true } },
         entitlement: { select: { startsAt: true, expiresAt: true } },
         organization: { select: { name: true } },
       },
@@ -62,11 +65,15 @@ accountRouter.get('/', async (req, res) => {
     }),
     prisma.organization.findFirst({ where: { ownerId: auth.userId, status: { not: 'PENDING' } }, select: { name: true } }),
     extensibleEntitlement(auth.userId),
+    guaranteeUsed(auth.userId),
   ]);
+  const now = new Date();
   res.json({
     ...user,
     premium: { active: until !== null, until },
-    orders,
+    // Chaque commande dit jusqu'à quand la garantie « satisfait ou remboursé » peut être demandée, ou pourquoi elle ne le peut pas.
+    orders: orders.map((order) => ({ ...order, ...guaranteeStatus(order, used, now) })),
+    guarantee: { days: GUARANTEE_DAYS, available: !used },
     memberships: memberships.map((member) => ({
       id: member.id,
       organizationName: member.organization.name,
@@ -198,14 +205,33 @@ accountRouter.get('/orders/:id', async (req, res) => {
       salesTermsVersion: true,
       salesTermsAcceptedAt: true,
       plan: { select: { name: true, durationDays: true, audience: true } },
-      entitlement: { select: { startsAt: true, expiresAt: true } },
+      entitlement: { select: { startsAt: true, expiresAt: true, revokedAt: true } },
       license: { select: { seats: true, seatDays: true, validUntil: true } },
       organization: { select: { name: true, registration: true, city: true } },
       user: { select: { email: true } },
     },
   });
   if (!order) throw notFound('Commande introuvable.');
-  res.json(order);
+  res.json({ ...order, ...guaranteeStatus(order, await guaranteeUsed(auth.userId)) });
+});
+
+// ─── Garantie « satisfait ou remboursé » (décision n° 33) ────────────────────
+
+/** Pour le formulaire de paiement : la garantie vaut-elle encore pour un nouvel achat de ce compte ? */
+accountRouter.get('/guarantee', async (req, res) => {
+  const auth = requireUser(req);
+  res.json({ days: GUARANTEE_DAYS, available: !(await guaranteeUsed(auth.userId)) });
+});
+
+/**
+ * Remboursement sur simple demande, sans justification : pass individuel payé il y a moins de 7 jours, première garantie
+ * du compte, commande ni remboursée ni contestée. L'accès lié est retiré tout de suite.
+ */
+accountRouter.post('/orders/:id/refund', async (req, res) => {
+  // Action définitive : refusée à une session qui n'a pas saisi son code de double authentification.
+  const auth = requireSensitiveSession(req);
+  const id = uuidParam.parse(req.params.id);
+  res.json(await requestGuaranteeRefund(auth.userId, id));
 });
 
 const deleteBody = z.object({ password: z.string().min(1).max(128) });
@@ -307,7 +333,7 @@ const membershipBody = z.object({ shareProgress: z.boolean() });
 /** La personne choisit, et peut changer à tout moment, ce qu'elle partage avec sa structure. */
 accountRouter.patch('/memberships/:id', async (req, res) => {
   const auth = requireUser(req);
-  const id = z.coerce.number().int().positive().parse(req.params.id);
+  const id = idParam.parse(req.params.id);
   const { shareProgress } = membershipBody.parse(req.body);
   const updated = await prisma.organizationMember.updateMany({
     where: { id, userId: auth.userId, removedAt: null },
@@ -320,7 +346,7 @@ accountRouter.patch('/memberships/:id', async (req, res) => {
 /** Quitter la structure : l'accès offert s'arrête et la place est rendue à la structure. */
 accountRouter.delete('/memberships/:id', async (req, res) => {
   const auth = requireUser(req);
-  const id = z.coerce.number().int().positive().parse(req.params.id);
+  const id = idParam.parse(req.params.id);
   const member = await prisma.organizationMember.findFirst({ where: { id, userId: auth.userId, removedAt: null }, select: { id: true, organizationId: true } });
   if (!member) throw notFound('Place introuvable.');
   await endMembership(member.id);
@@ -331,9 +357,9 @@ accountRouter.delete('/memberships/:id', async (req, res) => {
 // ─── Prolongation gratuite (examen repoussé) ─────────────────────────────────
 
 /** Pass acheté, encore actif, jamais prolongé : il peut l'être une fois. */
-async function extensibleEntitlement(userId: string) {
+async function extensibleEntitlement(userId: string, db: Prisma.TransactionClient = prisma) {
   if (config.premiumExtensionDays === 0) return null;
-  return prisma.entitlement.findFirst({
+  return db.entitlement.findFirst({
     where: { userId, orderId: { not: null }, revokedAt: null, extendedAt: null, expiresAt: { gt: new Date() } },
     orderBy: { expiresAt: 'desc' },
     select: { id: true, expiresAt: true },
@@ -344,12 +370,14 @@ accountRouter.post('/premium/extension', async (req, res) => {
   const auth = requireUser(req);
   const unavailable = () =>
     new HttpError(409, 'extension_unavailable', 'La prolongation gratuite n’est possible qu’une fois, pendant un pass en cours.');
-  const entitlement = await extensibleEntitlement(auth.userId);
-  if (!entitlement) throw unavailable();
   const shift = config.premiumExtensionDays * 24 * 60 * 60 * 1000;
   const now = new Date();
-  const expiresAt = new Date(entitlement.expiresAt.getTime() + shift);
-  await prisma.$transaction(async (tx) => {
+  const { entitlement, expiresAt } = await prisma.$transaction(async (tx) => {
+    // Droits verrouillés, puis relus : un paiement, un remboursement ou une autre prolongation au même instant est vu.
+    await lockEntitlements(tx, [auth.userId]);
+    const entitlement = await extensibleEntitlement(auth.userId, tx);
+    if (!entitlement) throw unavailable();
+    const expiresAt = new Date(entitlement.expiresAt.getTime() + shift);
     // Une seule prolongation, même si la demande part deux fois : la mise à jour ne passe que si le pass ne l'est pas déjà.
     const claimed = await tx.entitlement.updateMany({
       where: { id: entitlement.id, revokedAt: null, extendedAt: null },
@@ -372,6 +400,7 @@ accountRouter.post('/premium/extension', async (req, res) => {
         },
       });
     }
+    return { entitlement, expiresAt };
   });
   await audit(auth.userId, 'premium.extend', 'entitlement', entitlement.id, { days: config.premiumExtensionDays });
   res.json({ expiresAt });

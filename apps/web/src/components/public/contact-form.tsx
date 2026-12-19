@@ -28,6 +28,7 @@ export function ContactForm() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending) return;
     setSending(true);
     setError(null);
     setFields({});
@@ -52,7 +53,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-5">
+    <form method="post" onSubmit={submit} noValidate className="grid gap-5">
       {error && <FormAlert reveal>{error}</FormAlert>}
       <Field
         label="Votre adresse email"

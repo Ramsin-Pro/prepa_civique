@@ -331,6 +331,7 @@ export function OrganizationAdmin({ id, invited }: { id: string; invited: boolea
   }
 
   async function setStatus(status: 'ACTIVE' | 'SUSPENDED') {
+    if (status === 'SUSPENDED' && !window.confirm('Suspendre cette structure ? Ses places ne pourront plus être activées tant qu’elle reste suspendue.')) return;
     if (await action.run(() => send('PATCH', `/api/admin/organizations/${id}`, { status }), status === 'ACTIVE' ? 'Structure réactivée.' : 'Structure suspendue.'))
       organization.reload();
   }
@@ -437,7 +438,7 @@ export function OrganizationAdmin({ id, invited }: { id: string; invited: boolea
 
       {rights.superAdmin && (
         <Card title="Ajouter des places" className="mt-6">
-          <form onSubmit={addLicense} className="grid gap-3 sm:grid-cols-3">
+          <form method="post" onSubmit={addLicense} className="grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-petit font-bold">
               Origine
               <select value={source} onChange={(event) => setSource(event.target.value as 'virement' | 'pilote')} className={`${selectClasses} font-normal`}>

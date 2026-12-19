@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { Eyebrow } from '@/components/eyebrow';
 import { SheetsBrowser } from '@/components/public/sheets-browser';
 import { ApiError, apiGet } from '@/lib/api';
 import type { SheetTopic } from '@/lib/content';
 import { SERVICE_UNAVAILABLE } from '@/lib/errors';
 import { pageMetadata } from '@/lib/seo';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata = pageMetadata({
   title: 'Fiches de révision',
@@ -25,7 +25,7 @@ export default async function SheetsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
-      <Eyebrow>Fiches de révision</Eyebrow>
+      <Breadcrumbs items={[{ name: 'Fiches de révision', href: '/fiches' }]} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.75rem]">L’essentiel de chaque notion, en quelques minutes</h1>
       <p className="mt-3 max-w-2xl text-encre-doux">
         Une fiche par notion du programme officiel : les points clés, des exemples de la vie quotidienne, le vocabulaire et les sources.

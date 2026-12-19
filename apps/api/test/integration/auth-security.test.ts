@@ -92,7 +92,8 @@ describe('double authentification', () => {
 });
 
 describe('changement d’adresse', () => {
-  it('annule la demande précédente, confirme sans connecter, ferme les sessions et prévient l’ancienne adresse', async () => {
+  // Plusieurs connexions (empreintes scrypt) : plus lent quand toute la suite tourne en parallèle.
+  it('annule la demande précédente, confirme sans connecter, ferme les sessions et prévient l’ancienne adresse', { timeout: 30_000 }, async () => {
     const user = await createUser();
     created.push(user.id);
     const agent = await loginAs(app, user.email);

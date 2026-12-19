@@ -91,9 +91,18 @@ export function correctionSpeech(correctAnswer: string | null, explanation: stri
   return [correctAnswer ? `La bonne réponse est : ${sentence(correctAnswer)}` : '', explanation].filter(Boolean).join(' ');
 }
 
-export function sheetSpeech(sheet: { title: string; summary: string; keyPoints: readonly string[] }): string {
+export function sheetSpeech(sheet: {
+  title: string;
+  summary: string;
+  keyPoints: readonly string[];
+  essentials?: readonly string[];
+  memoryTip?: string | null;
+}): string {
+  // « L'essentiel en 3 phrases » d'abord (audit UX, R16), comme à l'écran ; le repère « Retenez » après les points clés.
+  const essentials = sheet.essentials && sheet.essentials.length > 0 ? ['L’essentiel.', ...sheet.essentials.map(sentence)] : [];
   const points = sheet.keyPoints.length > 0 ? ['Points clés.', ...sheet.keyPoints.map(sentence)] : [];
-  return [sentence(sheet.title), sentence(sheet.summary), ...points].join(' ');
+  const memo = sheet.memoryTip ? ['Retenez.', sentence(sheet.memoryTip)] : [];
+  return [sentence(sheet.title), ...essentials, sentence(sheet.summary), ...points, ...memo].join(' ');
 }
 
 const escapeXml = (text: string) =>

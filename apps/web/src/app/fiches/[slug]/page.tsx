@@ -6,14 +6,21 @@ import { ArrowRightIcon, SourceIcon } from '@/components/icons';
 import { DraftTag } from '@/components/question-ui';
 import { Quiz } from '@/components/quiz';
 import { SpeakButton } from '@/components/speak-button';
+import { WordMatch, type WordEntry } from '@/components/word-match';
 import { ApiError, apiGet, getMe, resolvePath } from '@/lib/api';
 import type { Sheet } from '@/lib/content';
 import { frenchDateFormat } from '@/lib/labels';
-import { breadcrumb, jsonLd, organization, pageMetadata, publicUrl } from '@/lib/seo';
+import { externalUrl } from '@/lib/navigation';
+import { jsonLd, organization, pageMetadata, publicUrl } from '@/lib/seo';
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { NavIcon } from '@/components/nav-icons';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ slug: string }>;
+
+// L'exercice des mots associe 4 mots à la fois : en dessous, il n'est pas proposé.
+const MIN_WORDS = 4;
 
 const dateFormat = frenchDateFormat({ day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -41,8 +48,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-// Fiche de révision (E12) : résumé, points clés, exemples, vocabulaire, sources, date de mise à jour
-// et responsable de la validation, puis un mini-quiz sur la même notion.
+/** Un mot n'apparaît qu'une fois dans l'exercice, même s'il est à la fois dans la fiche et dans le lexique. */
+function uniqueWords(entries: WordEntry[]): WordEntry[] {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    const key = entry.term.trim().toLowerCase();
+    if (!key || !entry.definition.trim() || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// Fiche de révision (E12) : l'essentiel en 3 phrases et le résumé, les points clés, puis tout de suite un mini-quiz sur la même notion
+// (audit du 21/11/2026, R16) ; ensuite les exemples, le vocabulaire et son exercice, les sources, la date de mise à jour
+// et le responsable de la validation.
 export default async function SheetPage({ params }: { params: Params }) {
   const { slug } = await params;
   const sheet = await loadSheet(slug);
@@ -50,7 +69,21 @@ export default async function SheetPage({ params }: { params: Params }) {
 
   const me = await getMe();
   const path = await resolvePath(me?.path?.slug).catch(() => null);
-  const spoken = [sheet.title, sheet.summary, 'Points clés.', ...sheet.keyPoints].join(' ');
+  // « L'essentiel en 3 phrases » (R16) : en tête de la fiche, et lu en premier par la voix du navigateur.
+  const essentials = sheet.essentials ?? [];
+  const essentialsTitle = `L’essentiel en ${essentials.length} phrase${essentials.length > 1 ? 's' : ''}`;
+  const spoken = [
+    sheet.title,
+    ...(essentials.length > 0 ? [`${essentialsTitle}.`, ...essentials] : []),
+    sheet.summary,
+    'Points clés.',
+    ...sheet.keyPoints,
+    ...(sheet.memoryTip ? ['Retenez.', sheet.memoryTip] : []),
+  ].join(' ');
+  // Révision à l'écoute (R8) : proposée seulement si le thème de la fiche fait partie du parcours connu.
+  const listenPath = path?.topics.some((topic) => topic.slug === sheet.topic.slug) ? path : null;
+  // « Les mots du thème » (R15) : le vocabulaire de la fiche d'abord, puis les mots du lexique présents dans la fiche.
+  const words = uniqueWords([...sheet.vocabulary, ...(sheet.glossary ?? [])]);
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-12">
@@ -68,28 +101,17 @@ export default async function SheetPage({ params }: { params: Params }) {
             dateModified: sheet.updatedAt,
             isAccessibleForFree: true,
             publisher: organization,
-            citation: sheet.sources.map((source) => source.url),
+            citation: sheet.sources.flatMap((source) => externalUrl(source.url) ?? []),
           })}
         />
       )}
-      {!sheet.inReview && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={jsonLd(
-            breadcrumb([
-              { name: 'Fiches de révision', path: '/fiches' },
-              { name: sheet.title, path: `/fiches/${sheet.slug}` },
-            ]),
-          )}
-        />
-      )}
-      <nav aria-label="Fil d’Ariane" className="text-petit">
-        <Link href="/fiches" className="text-sapin-700 underline underline-offset-4">
-          Fiches de révision
-        </Link>
-        <span aria-hidden="true"> › </span>
-        <span className="text-encre-doux">{sheet.topic.title}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { name: 'Fiches de révision', href: '/fiches' },
+          { name: sheet.title, href: `/fiches/${sheet.slug}` },
+        ]}
+        structuredData={!sheet.inReview}
+      />
 
       {/* Le thème est déjà dans le fil d'Ariane : pas de sur-titre en double. */}
       {sheet.inReview && (
@@ -103,7 +125,40 @@ export default async function SheetPage({ params }: { params: Params }) {
         <FavoriteButton endpoint={`/api/sheets/${sheet.slug}/favorite`} initial={sheet.favorite} compact />
       </div>
 
-      <p className="mt-6 text-[1.1875rem] leading-relaxed">{sheet.summary}</p>
+      {/* R16 : « L'essentiel en 3 phrases », tirées de la fiche, en gros caractères ; le résumé suit en texte courant.
+          Une fiche sans ces phrases garde son résumé seul, présenté comme « L'essentiel ». */}
+      {essentials.length > 0 ? (
+        <>
+          <section aria-labelledby="essentiel" className="mt-6 rounded-carte border-l-4 border-sapin-500 bg-sapin-50 px-5 py-5">
+            <h2 id="essentiel" className="text-[1.375rem]">
+              {essentialsTitle}
+            </h2>
+            <ol className="mt-4 grid gap-4">
+              {essentials.map((sentence, index) => (
+                <li key={sentence} className="flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 grid size-8 flex-none place-items-center rounded-full bg-sapin-700 text-courant leading-none font-bold text-white"
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="text-enonce">{sentence}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+          {sheet.summary && <p className="mt-5 text-courant leading-relaxed">{sheet.summary}</p>}
+        </>
+      ) : (
+        sheet.summary && (
+          <section aria-labelledby="essentiel" className="mt-6 rounded-carte border-l-4 border-sapin-500 bg-sapin-50 px-5 py-4">
+            <h2 id="essentiel" className="text-[1.375rem]">
+              L’essentiel
+            </h2>
+            <p className="mt-2 text-[1.1875rem] leading-relaxed">{sheet.summary}</p>
+          </section>
+        )
+      )}
 
       <section aria-labelledby="points-cles" className="mt-8 rounded-carte border border-ligne bg-white p-6 shadow-carte">
         <h2 id="points-cles" className="text-[1.375rem]">
@@ -118,6 +173,29 @@ export default async function SheetPage({ params }: { params: Params }) {
           ))}
         </ul>
       </section>
+
+      {/* R16 : un seul repère pour mémoriser, court et tiré de la fiche. Facultatif : rien ne s'affiche sans lui. */}
+      {sheet.memoryTip && (
+        <aside aria-labelledby="retenez" className="mt-6 rounded-carte border-l-4 border-ocre-500 bg-ocre-100 px-5 py-4">
+          <h2 id="retenez" className="text-courant font-bold text-ocre-700">
+            Retenez
+          </h2>
+          <p className="mt-1 text-enonce">{sheet.memoryTip}</p>
+        </aside>
+      )}
+
+      {/* R16 : le mini-quiz juste après les points clés, pour vérifier ce qu'on a retenu avant de lire la suite. */}
+      {path && sheet.notion && sheet.questionCount > 0 && (
+        <section aria-labelledby="mini-quiz" className="mt-12">
+          <h2 id="mini-quiz" className="text-[1.5rem]">
+            Avez-vous retenu l’essentiel ?
+          </h2>
+          <p className="mt-1 text-encre-doux">Quelques questions sur cette notion, corrigées et expliquées une par une.</p>
+          <div className="mt-5">
+            <Quiz pathSlug={path.slug} mode="topic" topicSlug={sheet.topic.slug} notion={sheet.notion} analyticsMode="sheet" />
+          </div>
+        </section>
+      )}
 
       {sheet.examples.length > 0 && (
         <section aria-labelledby="exemples" className="mt-8">
@@ -150,6 +228,13 @@ export default async function SheetPage({ params }: { params: Params }) {
         </section>
       )}
 
+      {/* R15 : un exercice de vocabulaire, seulement s'il y a au moins 4 mots à associer. */}
+      {words.length >= MIN_WORDS && (
+        <div className="mt-8">
+          <WordMatch words={words} seed={sheet.slug} />
+        </div>
+      )}
+
       <section aria-labelledby="sources" className="mt-8">
         <h2 id="sources" className="text-[1.375rem]">
           Sources
@@ -158,9 +243,14 @@ export default async function SheetPage({ params }: { params: Params }) {
           {sheet.sources.map((source) => (
             <li key={source.url} className="flex items-start gap-2">
               <SourceIcon className="mt-1 size-3.5 flex-none text-encre-doux" />
-              <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sapin-700 underline underline-offset-4">
-                {source.label}
-              </a>
+              {/* Adresse venue du back-office : seulement http ou https, sinon le nom de la source sans lien. */}
+              {externalUrl(source.url) ? (
+                <a href={externalUrl(source.url)} target="_blank" rel="noopener noreferrer" className="text-sapin-700 underline underline-offset-4">
+                  {source.label}
+                </a>
+              ) : (
+                <span>{source.label}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -169,18 +259,6 @@ export default async function SheetPage({ params }: { params: Params }) {
           {sheet.reviewedAt && sheet.reviewedByName && ` · validée le ${dateFormat.format(new Date(sheet.reviewedAt))} par ${sheet.reviewedByName}`}
         </p>
       </section>
-
-      {path && sheet.notion && sheet.questionCount > 0 && (
-        <section aria-labelledby="mini-quiz" className="mt-12">
-          <h2 id="mini-quiz" className="text-[1.5rem]">
-            Avez-vous retenu l’essentiel ?
-          </h2>
-          <p className="mt-1 text-encre-doux">Quelques questions sur cette notion, corrigées et expliquées une par une.</p>
-          <div className="mt-5">
-            <Quiz pathSlug={path.slug} mode="topic" topicSlug={sheet.topic.slug} notion={sheet.notion} />
-          </div>
-        </section>
-      )}
 
       <nav aria-label="Autres fiches du thème" className="mt-12 grid gap-3 sm:grid-cols-2">
         {sheet.previous ? (
@@ -201,6 +279,18 @@ export default async function SheetPage({ params }: { params: Params }) {
           </Link>
         )}
       </nav>
+
+      {listenPath && (
+        <p className="mt-8">
+          <Link
+            href={`/entrainement/${listenPath.slug}/ecoute?theme=${encodeURIComponent(sheet.topic.slug)}`}
+            className="inline-flex min-h-11 items-center gap-2 font-bold text-sapin-700 underline underline-offset-4"
+          >
+            <NavIcon name="listen" className="size-5 flex-none" />
+            Réviser ce thème en écoutant
+          </Link>
+        </p>
+      )}
     </article>
   );
 }

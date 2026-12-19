@@ -11,6 +11,7 @@ const sound = {
   contentPreview: false,
   adminMfaRequired: true,
   smtpHost: 'smtp-relay.brevo.com',
+  proxySecret: 'p'.repeat(32),
 };
 
 /** Variables d'un serveur de production bien configuré. */
@@ -20,6 +21,7 @@ const production = {
   APP_SECRET: 'k'.repeat(32),
   DATABASE_URL: 'postgresql://prepa:un-mot-de-passe-long@db:5432/prepa_civique',
   SMTP_HOST: 'smtp-relay.brevo.com',
+  PROXY_SECRET: 'p'.repeat(32),
 };
 
 /** Variable nommée en tête de chaque problème. */
@@ -53,6 +55,17 @@ describe('productionProblems', () => {
   it('exige un APP_SECRET d’au moins 32 caractères', () => {
     expect(variables(productionProblems({ ...sound, appSecret: 'k'.repeat(31) }))).toEqual(['APP_SECRET']);
     expect(variables(productionProblems({ ...sound, appSecret: undefined }))).toEqual(['APP_SECRET']);
+  });
+
+  it('exige PROXY_SECRET, différent d’APP_SECRET', () => {
+    expect(variables(productionProblems({ ...sound, proxySecret: undefined }))).toEqual(['PROXY_SECRET']);
+    expect(variables(productionProblems({ ...sound, proxySecret: sound.appSecret }))).toEqual(['PROXY_SECRET']);
+  });
+
+  it('exige le secret du webhook dès qu’une clé Stripe est configurée', () => {
+    expect(variables(productionProblems({ ...sound, stripeSecretKey: 'sk_test_x' }))).toEqual(['STRIPE_WEBHOOK_SECRET']);
+    expect(productionProblems({ ...sound, stripeSecretKey: 'sk_test_x', stripeWebhookSecret: 'whsec_x' })).toEqual([]);
+    expect(productionProblems({ ...sound, stripeSecretKey: undefined })).toEqual([]);
   });
 
   it('refuse un serveur d’emails vide ou local (Mailpit)', () => {

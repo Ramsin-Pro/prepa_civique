@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { buttonClasses } from '@/components/button';
 import { Field, FormAlert, PasswordField } from '@/components/form';
-import { RequestError, errorMessage, send } from '@/lib/client';
+import { errorMessage, send } from '@/lib/client';
 
 type LoginResult = { ok: true; mfaRequired: boolean; mfaSetupRequired: boolean };
 
@@ -15,14 +15,14 @@ export function LoginForm({ next }: { next: string }) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<{ message: string; code: string | null } | null>(null);
-  const [resent, setResent] = useState(false);
+  const [error, setError] = useState<{ message: string } | null>(null);
 
   // Rechargement complet : l'en-tête et les pages serveur voient tout de suite la nouvelle session.
   const go = (target: string) => window.location.assign(target);
 
   async function login(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -36,32 +36,28 @@ export function LoginForm({ next }: { next: string }) {
         go(next);
       }
     } catch (caught) {
-      setError({ message: errorMessage(caught), code: caught instanceof RequestError ? caught.code : null });
+      setError({ message: errorMessage(caught) });
       setSubmitting(false);
     }
   }
 
   async function verifyCode(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
       await send('POST', '/api/auth/mfa', { code });
       go(next);
     } catch (caught) {
-      setError({ message: errorMessage(caught), code: null });
+      setError({ message: errorMessage(caught) });
       setSubmitting(false);
     }
   }
 
-  async function resend() {
-    await send('POST', '/api/auth/resend-verification', { email }).catch(() => undefined);
-    setResent(true);
-  }
-
   if (step === 'mfa') {
     return (
-      <form onSubmit={verifyCode} noValidate className="grid gap-5">
+      <form method="post" onSubmit={verifyCode} noValidate className="grid gap-5">
         <p>Ouvrez votre application d’authentification et saisissez le code à 6 chiffres affiché pour {email}.</p>
         {error && <FormAlert>{error.message}</FormAlert>}
         <Field
@@ -84,17 +80,9 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <form onSubmit={login} noValidate className="grid gap-5">
-      {error && (
-        <FormAlert>
-          <p>{error.message}</p>
-          {error.code === 'email_not_verified' && (
-            <button type="button" onClick={resend} disabled={resent} className="mt-2 font-bold text-sapin-700 underline underline-offset-4">
-              {resent ? 'Lien renvoyé : vérifiez votre boîte mail' : 'Renvoyer le lien de confirmation'}
-            </button>
-          )}
-        </FormAlert>
-      )}
+    <form method="post" onSubmit={login} noValidate className="grid gap-5">
+      {/* Un compte à l'adresse non confirmée se connecte aussi : le bandeau du site propose ensuite de renvoyer le lien. */}
+      {error && <FormAlert>{error.message}</FormAlert>}
       <Field
         label="Adresse email"
         type="email"

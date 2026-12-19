@@ -1,0 +1,54 @@
+url: http://localhost:3001/entrainement/carte-de-sejour-pluriannuelle/du-jour
+name: Les 5 questions du jour, puis Ma semaine
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Les 5 questions du jour"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- tapOn: "Valider ma réponse"
+- tapOn: "Question suivante"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- tapOn: "Valider ma réponse"
+- tapOn: "Question suivante"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- tapOn: "Valider ma réponse"
+- tapOn: "Question suivante"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- tapOn: "Valider ma réponse"
+- tapOn: "Question suivante"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- tapOn: "Valider ma réponse"
+- tapOn: "Voir mon bilan"
+# Pas de « Bravo » : un état qui change, et la semaine
+- assertVisible: "C’est fait pour aujourd’hui."
+- assertVisible: "Ma semaine"
+- assertVisible: "Arrêter là"
+- tapOn: "Arrêter là"
+- scrollUntilVisible:
+    element: "Fait aujourd’hui.*"
+    direction: DOWN

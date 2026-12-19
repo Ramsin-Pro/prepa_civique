@@ -5,6 +5,7 @@ import { createApp } from '../../src/app.js';
 import { prisma } from '../../src/db.js';
 import { outbox } from '../../src/mail/mailer.js';
 import { answerToken } from '../../src/questions/answer-ids.js';
+import { clearGlossaryCache } from '../../src/questions/glossary-store.js';
 import { clipHash } from '../../src/speech/azure.js';
 import { correctionSpeech, questionSpeech, speechText } from '../../src/speech/text.js';
 import { createTestPath, deleteTestPath } from './helpers.js';
@@ -74,6 +75,35 @@ describe('fiches de révision', () => {
 
   it('ne montre jamais un brouillon', async () => {
     expect((await request(app).get(`/api/sheets/brouillon-${fixture.suffix}`)).status).toBe(404);
+  });
+
+  it('joint les mots du lexique présents dans la fiche, sans répéter son vocabulaire (R15)', async () => {
+    const terms = [`lexique${fixture.suffix}`, `vocab${fixture.suffix}`, `vocab${fixture.suffix} étendu`, `absent${fixture.suffix}`];
+    await prisma.glossaryTerm.createMany({ data: terms.map((term) => ({ term, definition: `Définition de ${term}.` })) });
+    clearGlossaryCache();
+    try {
+      await prisma.revisionSheet.create({
+        data: {
+          slug: `fiche-mots-${fixture.suffix}`,
+          topicId: fixture.topic.id,
+          title: 'Fiche avec des mots du lexique',
+          summary: `Un résumé qui parle de lexique${fixture.suffix}.`,
+          keyPoints: [`Le vocab${fixture.suffix} étendu est déjà expliqué par la fiche.`],
+          examples: [],
+          vocabulary: [{ term: `vocab${fixture.suffix}`, definition: 'Expliqué par la fiche.' }],
+          sources: [],
+          status: 'PUBLISHED',
+        },
+      });
+      const sheet = await request(app).get(`/api/sheets/fiche-mots-${fixture.suffix}`);
+      expect(sheet.status).toBe(200);
+      const ours = sheet.body.glossary.filter((entry: { term: string }) => entry.term.includes(fixture.suffix));
+      expect(ours).toEqual([{ term: `lexique${fixture.suffix}`, definition: `Définition de lexique${fixture.suffix}.` }]);
+    } finally {
+      await prisma.revisionSheet.deleteMany({ where: { slug: `fiche-mots-${fixture.suffix}` } });
+      await prisma.glossaryTerm.deleteMany({ where: { term: { in: terms } } });
+      clearGlossaryCache();
+    }
   });
 });
 

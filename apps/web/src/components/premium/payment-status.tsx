@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buttonClasses } from '@/components/button';
 import { FormAlert } from '@/components/form';
 import { RequestError, errorMessage, send } from '@/lib/client';
 import { formatPrice, frenchDateFormat } from '@/lib/labels';
+import { isNetworkError } from '@/lib/payment';
 import type { CheckoutOrder } from '@/lib/types';
 
 const dateFormat = frenchDateFormat({ day: 'numeric', month: 'long', year: 'numeric' });
@@ -13,6 +14,7 @@ const price = (order: CheckoutOrder) => formatPrice(order.amountCents, order.cur
 
 const POLL_MS = 2000;
 const MAX_POLLS = 30;
+const RETRY_OFFLINE_MS = 5000;
 
 /** Numéro de commande lu dans l'adresse : un UUID, sinon rien (il sert à construire un chemin de l'API). */
 const validOrderId = (value: string | undefined) =>
@@ -25,27 +27,86 @@ const validOrderId = (value: string | undefined) =>
 export function PaymentConfirmation({ orderId: rawOrderId }: { orderId: string | undefined }) {
   const orderId = validOrderId(rawOrderId);
   const [order, setOrder] = useState<CheckoutOrder | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [polls, setPolls] = useState(0);
+  const [error, setError] = useState<{ message: string; signIn: boolean } | null>(null);
+  // Chaque changement relance une lecture de la commande.
+  const [check, setCheck] = useState(0);
+  // Lectures « en attente » déjà faites : au-delà de MAX_POLLS, la page cesse d'interroger et propose de revérifier.
+  const pendingPolls = useRef(0);
+  const [gaveUp, setGaveUp] = useState(false);
+  // Connexion perdue pendant la vérification : le paiement, lui, n'est pas en jeu. On réessaie seul.
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     if (!orderId) return;
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const again = (delay: number) => {
+      timer = setTimeout(() => setCheck((n) => n + 1), delay);
+    };
     send<CheckoutOrder>('GET', `/api/checkout/orders/${encodeURIComponent(orderId)}`)
       .then((result) => {
         if (cancelled) return;
+        setOffline(false);
+        setError(null);
         setOrder(result);
-        if (result.status === 'PENDING' && polls < MAX_POLLS) setTimeout(() => !cancelled && setPolls((n) => n + 1), POLL_MS);
+        if (result.status !== 'PENDING') return;
+        pendingPolls.current += 1;
+        if (pendingPolls.current < MAX_POLLS) again(POLL_MS);
+        else setGaveUp(true);
       })
-      .catch((caught) => !cancelled && setError(caught instanceof RequestError && caught.status === 401 ? 'Connectez-vous pour voir votre commande.' : errorMessage(caught)));
+      .catch((caught) => {
+        if (cancelled) return;
+        if (isNetworkError(caught)) {
+          setOffline(true);
+          again(RETRY_OFFLINE_MS);
+          return;
+        }
+        const signIn = caught instanceof RequestError && caught.status === 401;
+        setError({ message: signIn ? 'Connectez-vous pour voir votre commande.' : errorMessage(caught), signIn });
+      });
+    // La connexion revient : on vérifie tout de suite, sans attendre le prochain essai.
+    const onOnline = () => setCheck((n) => n + 1);
+    window.addEventListener('online', onOnline);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      window.removeEventListener('online', onOnline);
     };
-  }, [orderId, polls]);
+  }, [orderId, check]);
+
+  function checkAgain() {
+    pendingPolls.current = 0;
+    setGaveUp(false);
+    setCheck((n) => n + 1);
+  }
 
   if (!orderId) return <FormAlert>Commande introuvable.</FormAlert>;
-  if (error) return <FormAlert>{error}</FormAlert>;
-  if (!order) return <p aria-live="polite">Vérification de votre paiement…</p>;
+  if (error) {
+    return (
+      <FormAlert>
+        <p>{error.message}</p>
+        {error.signIn && (
+          <p className="mt-2">
+            <a
+              href={`/connexion?suite=${encodeURIComponent(`/paiement/confirmation?commande=${orderId}`)}`}
+              className="inline-flex min-h-11 items-center font-bold text-sapin-700 underline underline-offset-4"
+            >
+              Me connecter
+            </a>
+          </p>
+        )}
+      </FormAlert>
+    );
+  }
+  const offlineNotice = offline && (
+    <FormAlert tone="info">
+      <p className="font-bold">Connexion perdue.</p>
+      <p className="mt-1">
+        Votre paiement n’est pas en cause : nous vérifions sa confirmation dès que la connexion revient. Ne payez pas une seconde fois.
+      </p>
+    </FormAlert>
+  );
+  if (!order) return offlineNotice || <p aria-live="polite">Vérification de votre paiement…</p>;
 
   if (order.status === 'PAID' && order.organization) {
     return (
@@ -82,7 +143,7 @@ export function PaymentConfirmation({ orderId: rawOrderId }: { orderId: string |
             Commencer à m’entraîner
           </a>
           <a href="/espace" className={buttonClasses('secondary')}>
-            Mon espace
+            Mon suivi
           </a>
         </div>
       </div>
@@ -91,16 +152,24 @@ export function PaymentConfirmation({ orderId: rawOrderId }: { orderId: string |
 
   if (order.status === 'PENDING') {
     return (
-      <FormAlert tone="info">
-        <p className="font-bold" aria-live="polite">
-          Nous attendons la confirmation de votre paiement.
-        </p>
-        <p className="mt-1">
-          {polls < MAX_POLLS
-            ? 'Cela prend en général quelques secondes. Ne fermez pas cette page.'
-            : 'La confirmation prend plus de temps que prévu. Vous recevrez un email dès qu’elle arrive ; votre accès s’ouvrira alors automatiquement.'}
-        </p>
-      </FormAlert>
+      <div className="grid gap-4">
+        {offlineNotice}
+        <FormAlert tone="info">
+          <p className="font-bold" aria-live="polite">
+            Nous attendons la confirmation de votre paiement.
+          </p>
+          <p className="mt-1">
+            {gaveUp
+              ? 'La confirmation prend plus de temps que prévu. Vous recevrez un email dès qu’elle arrive ; votre accès s’ouvrira alors automatiquement. Ne payez pas une seconde fois.'
+              : 'Cela prend en général quelques secondes. Ne fermez pas cette page.'}
+          </p>
+        </FormAlert>
+        {gaveUp && (
+          <button type="button" onClick={checkAgain} className={buttonClasses('secondary')}>
+            Vérifier à nouveau
+          </button>
+        )}
+      </div>
     );
   }
 

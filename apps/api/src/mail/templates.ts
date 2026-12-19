@@ -33,7 +33,7 @@ export const verifyEmailMail = (to: string, token: string) =>
     'Confirmez votre adresse email',
     [
       'Bonjour,',
-      'Merci pour votre inscription. Pour activer votre compte, confirmez votre adresse email. Le lien est valable 48 heures.',
+      'Merci pour votre inscription : votre compte est prêt. Confirmez votre adresse email : c’est nécessaire pour acheter le pass Premium. Le lien est valable 48 heures.',
       'Si vous n’avez pas créé de compte, ne cliquez pas : ignorez simplement cet email.',
     ],
     { label: 'Confirmer mon adresse', url: link(`/confirmer-email?jeton=${token}`) },
@@ -85,7 +85,10 @@ export const emailChangedMail = (to: string) =>
     { label: 'Contacter le support', url: link('/contact') },
   );
 
-export const purchaseMail = (to: string, details: { planName: string; amount: string; expiresAt: Date; orderId: string }) =>
+export const purchaseMail = (
+  to: string,
+  details: { planName: string; amount: string; expiresAt: Date; orderId: string; refundableUntil?: Date | null },
+) =>
   layout(
     to,
     'Votre accès Premium est activé',
@@ -94,10 +97,33 @@ export const purchaseMail = (to: string, details: { planName: string; amount: st
       `Merci pour votre achat : ${details.planName}, ${details.amount} TTC, payé une seule fois.`,
       `Votre accès Premium est actif jusqu’au ${longDate(details.expiresAt)}. Il s’arrête seul à cette date : il n’y a pas de renouvellement automatique.`,
       `Numéro de commande : ${details.orderId}. Le reçu de paiement est envoyé séparément par notre prestataire de paiement.`,
-      `Avant le paiement, vous avez accepté nos conditions générales de vente (${link('/cgv')}) et demandé l’accès immédiat à votre espace Premium. Vous avez reconnu que vous perdez ainsi votre droit de rétractation (article L221-28 du Code de la consommation). Cet email vous le confirme.`,
+      `Avant le paiement, vous avez accepté nos conditions générales de vente (${link('/cgv')}) et demandé l’accès immédiat à votre espace Premium. Vous avez renoncé ainsi à votre droit de rétractation de 14 jours (article L221-28 du Code de la consommation). Cet email vous le confirme.`,
+      // Garantie commerciale (décision n° 33), annoncée seulement si le compte ne l'a pas déjà utilisée.
+      ...(details.refundableUntil
+        ? [
+            `Garantie Repère : si le Premium ne vous convient pas, demandez le remboursement depuis votre compte (Mon compte, Mes achats) jusqu’au ${longDate(details.refundableUntil)}, sans donner de raison. Votre accès Premium s’arrête dès la demande. Cette garantie ne vaut qu’une fois par personne.`,
+          ]
+        : []),
       'Rappel : c’est un entraînement. Seul l’examen officiel donne l’attestation.',
     ],
     { label: 'Commencer à m’entraîner', url: link('/entrainement') },
+  );
+
+/** Remboursement demandé par la personne au titre de la garantie « satisfait ou remboursé » (décision n° 33). */
+export const guaranteeRefundMail = (to: string, details: { planName: string; amount: string; orderId: string }) =>
+  layout(
+    to,
+    'Votre remboursement est en cours',
+    [
+      'Bonjour,',
+      `Nous avons bien reçu votre demande de remboursement pour votre commande « ${details.planName} ». Nous vous remboursons ${details.amount}.`,
+      'L’argent revient sur le moyen de paiement utilisé pour l’achat. Selon votre banque, il arrive en général sous 5 à 10 jours ouvrés.',
+      'Votre accès Premium lié à cette commande est arrêté. Vous gardez votre compte gratuit et votre progression.',
+      'La garantie « satisfait ou remboursé » ne vaut qu’une fois par personne : elle ne s’appliquera pas à un prochain achat.',
+      `Numéro de commande : ${details.orderId}.`,
+      'Si vous n’avez pas demandé ce remboursement, écrivez-nous tout de suite depuis la page Contact.',
+    ],
+    { label: 'Voir ma commande', url: link(`/espace/compte/commandes/${details.orderId}`) },
   );
 
 // Accusés de réception : l'adresse n'est pas vérifiée, aucun texte libre saisi dans le formulaire n'y est repris
@@ -139,13 +165,15 @@ export const revisionReminderMail = (
 ) => {
   const mail = layout(
     to,
-    `${details.count} question${details.count > 1 ? 's' : ''} à revoir`,
+    // Ton bienveillant (audit du 21/11/2026, R9) : une invitation, jamais un reproche ; la durée rassure.
+    'Vos questions de la semaine sont prêtes',
     [
       'Bonjour,',
-      `${details.count} question${details.count > 1 ? 's sont' : ' est'} à revoir${details.pathTitle ? ` pour le parcours « ${details.pathTitle} »` : ''}. Les revoir maintenant, c’est le meilleur moyen de les retenir.`,
+      `${details.count} question${details.count > 1 ? 's' : ''} à revoir${details.pathTitle ? ` pour le parcours « ${details.pathTitle} »` : ''}, environ ${Math.max(1, Math.round(Math.min(details.count, 10) / 2))} minutes.`,
+      'Si ce n’est pas le moment, ne faites rien : elles vous attendent.',
       'Vous recevez ce rappel parce que vous l’avez demandé dans votre compte. Il arrive au plus une fois par semaine.',
     ],
-    { label: 'Faire mes révisions', url: details.url },
+    { label: 'Revoir mes questions', url: details.url },
   );
   const stop = `Ne plus recevoir ces rappels : ${details.unsubscribeUrl}`;
   return {

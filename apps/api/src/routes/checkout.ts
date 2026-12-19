@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { audit, track } from '../audit.js';
-import { requireUser } from '../auth/guards.js';
+import { checkoutLimiter, requireUser } from '../auth/guards.js';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { HttpError, notFound } from '../http/errors.js';
 import { uuidParam } from '../http/params.js';
 import { closeOrder, fulfillOrder, markRefunded } from '../premium/fulfillment.js';
+import { GUARANTEE_DAYS } from '../premium/guarantee.js';
+import { startCheckout } from '../premium/checkout.js';
 import { stripe, verifyStripeSignature } from '../premium/stripe.js';
 
 // Offres Premium (E14) et paiement (E15) : récapitulatif, accord pour l'accès immédiat, paiement chez
@@ -20,17 +22,26 @@ checkoutRouter.get('/plans', async (_req, res) => {
     orderBy: { position: 'asc' },
     select: { code: true, name: true, description: true, priceCents: true, currency: true, durationDays: true },
   });
-  res.json({ plans, paymentProvider: config.paymentProvider, free: config.free, reviewUrl: config.reviewUrl ?? null });
+  // Offre gratuite et essai sans compte : le site affiche ces chiffres sans les écrire en dur.
+  res.json({
+    plans,
+    paymentProvider: config.paymentProvider,
+    free: { ...config.free, anonymousTrialQuestions: config.anonymousTrialQuestions },
+    reviewUrl: config.reviewUrl ?? null,
+    // Garantie « satisfait ou remboursé » (décision n° 33) : le site affiche sa durée sans l'écrire en dur.
+    guarantee: { days: GUARANTEE_DAYS },
+  });
 });
 
 const checkoutBody = z.object({
   planCode: z.string().min(1),
   salesTermsAccepted: z.literal(true, { message: 'Vous devez accepter les conditions générales de vente pour continuer.' }),
-  // Accès immédiat au contenu numérique et renonciation au droit de rétractation, recueillis avant le paiement.
-  waiverAccepted: z.literal(true, { message: 'Vous devez accepter l’accès immédiat pour continuer.' }),
+  // Accès immédiat au contenu numérique et renonciation au droit de rétractation, recueillis avant le paiement
+  // (article L221-28 13°). La garantie « satisfait ou remboursé » de 7 jours s'y ajoute (décision n° 33).
+  waiverAccepted: z.literal(true, { message: 'Cochez la case de l’accès immédiat pour continuer.' }),
 });
 
-checkoutRouter.post('/checkout', async (req, res) => {
+checkoutRouter.post('/checkout', checkoutLimiter, async (req, res) => {
   const auth = requireUser(req);
   const { planCode } = checkoutBody.parse(req.body);
   if (!auth.emailVerified) throw new HttpError(403, 'email_not_verified', 'Confirmez votre adresse email avant de payer.');
@@ -39,48 +50,34 @@ checkoutRouter.post('/checkout', async (req, res) => {
   const plan = await prisma.plan.findFirst({ where: { code: planCode, active: true, audience: 'INDIVIDUAL' } });
   if (!plan) throw notFound('Formule introuvable.');
 
-  const order = await prisma.order.create({
-    data: {
-      userId: auth.userId,
-      planId: plan.id,
-      amountCents: plan.priceCents,
-      currency: plan.currency,
-      provider: config.paymentProvider,
-      waiverAcceptedAt: new Date(),
-      salesTermsVersion: config.salesTermsVersion,
-      salesTermsAcceptedAt: new Date(),
-    },
-  });
-  await track('checkout_start', { learnerKey: `user:${auth.userId}` });
-
-  if (config.paymentProvider === 'simulation' || !stripe) {
-    res.status(201).json({ orderId: order.id, url: `/paiement/simulation?commande=${order.id}` });
-    return;
-  }
-
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    locale: 'fr',
-    customer_email: auth.email,
-    client_reference_id: order.id,
-    metadata: { orderId: order.id },
-    payment_intent_data: { metadata: { orderId: order.id } },
-    invoice_creation: { enabled: true },
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: plan.currency.toLowerCase(),
-          unit_amount: plan.priceCents,
-          product_data: { name: plan.name, description: plan.description },
+  // Une commande en attente de la même formule est reprise (réponse perdue, page rechargée) : voir startCheckout.
+  const started = await startCheckout(
+    { userId: auth.userId, planId: plan.id, amountCents: plan.priceCents, currency: plan.currency, waiverAccepted: true },
+    config.paymentProvider === 'stripe' ? stripe : null,
+    (orderId) => ({
+      mode: 'payment',
+      locale: 'fr',
+      customer_email: auth.email,
+      client_reference_id: orderId,
+      metadata: { orderId },
+      payment_intent_data: { metadata: { orderId } },
+      invoice_creation: { enabled: true },
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: plan.currency.toLowerCase(),
+            unit_amount: plan.priceCents,
+            product_data: { name: plan.name, description: plan.description },
+          },
         },
-      },
-    ],
-    success_url: `${config.publicUrl}/paiement/confirmation?commande=${order.id}`,
-    cancel_url: `${config.publicUrl}/tarifs?paiement=annule`,
-  });
-  await prisma.order.update({ where: { id: order.id }, data: { providerSessionId: session.id } });
-  res.status(201).json({ orderId: order.id, url: session.url });
+      ],
+      success_url: `${config.publicUrl}/paiement/confirmation?commande=${orderId}`,
+      cancel_url: `${config.publicUrl}/tarifs?paiement=annule`,
+    }),
+  );
+  if (!started.reused) await track('checkout_start', { learnerKey: `user:${auth.userId}` });
+  res.status(201).json({ orderId: started.orderId, url: started.url });
 });
 
 /** État d'une commande, pour la page de retour du paiement (E15 : réussi, échoué, en attente). */
@@ -215,6 +212,8 @@ stripeWebhookRouter.post('/', async (req, res) => {
       break;
     }
     case 'charge.refunded': {
+      // Remboursement demandé depuis le compte (garantie) ou le back-office : la commande est déjà remboursée et l'accès
+      // déjà retiré à ce moment-là. paidOrder ne cherche que les commandes encore payées : la notification ne change rien.
       const order = await paidOrder(object);
       // Un remboursement partiel (geste commercial) laisse l'accès ouvert ; il est seulement noté au journal.
       if (order && object.refunded) await markRefunded(order.id, null);

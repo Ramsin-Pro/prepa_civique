@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { send } from '@/lib/client';
 import { questionTypeLabel } from '@/lib/labels';
-import type { QuestionType } from '@/lib/types';
+import type { QuestionType, ScenePlace } from '@/lib/types';
+import { SCENE_PLACES, SCENE_PLACE_LABELS } from '../../scene-place';
 import { MobilePreview } from '../mobile-preview';
 import {
   Card,
   ErrorNotice,
+  confirmStatusChange,
   Loading,
   NEXT_STATUSES,
   PageTitle,
@@ -44,6 +46,7 @@ type Detail = {
   explanation: string;
   difficulty: number;
   notion: string | null;
+  scenePlace: ScenePlace | null;
   version: number;
   verifiedAt: string | null;
   author: string | null;
@@ -74,6 +77,8 @@ type FormState = {
   answerSourceId: number | null;
   difficulty: number;
   reviewNote: string;
+  /** Lieu d'une mise en situation (R10) ; vide : pas de lieu. */
+  scenePlace: ScenePlace | '';
 };
 
 const REPORT_REASONS: Record<string, string> = {
@@ -94,6 +99,7 @@ const emptyForm = (options: Options): FormState => ({
   answerSourceId: null,
   difficulty: 1,
   reviewNote: '',
+  scenePlace: '',
 });
 
 const formOf = (question: Detail): FormState => ({
@@ -107,6 +113,7 @@ const formOf = (question: Detail): FormState => ({
   answerSourceId: question.answerSource?.id ?? null,
   difficulty: question.difficulty,
   reviewNote: question.reviewNote ?? '',
+  scenePlace: question.scenePlace ?? '',
 });
 
 /** Création d'une question d'entraînement ou d'une mise en situation (toujours en brouillon). */
@@ -124,6 +131,7 @@ export function QuestionCreate() {
         ...form,
         notion: form.notion || null,
         reviewNote: form.reviewNote || null,
+        scenePlace: form.type === 'ORIGINAL_SITUATION' ? form.scenePlace || null : null,
       }));
     });
     if (ok) router.push(`/admin/questions/${id}`);
@@ -159,7 +167,9 @@ export function QuestionEditor({ id }: { id: number }) {
     const statementChanged = form.statement.trim() !== data.statement;
     const explanationChanged = form.explanation.trim() !== data.explanation;
     const sourceChanged = form.answerSourceId !== (data.answerSource?.id ?? null);
-    const substantive = answersChanged || statementChanged || explanationChanged || sourceChanged;
+    // Le lieu d'une mise en situation s'affiche au-dessus de la scène : il est relu, comme l'énoncé.
+    const placeChanged = data.type === 'ORIGINAL_SITUATION' && (form.scenePlace || null) !== data.scenePlace;
+    const substantive = answersChanged || statementChanged || explanationChanged || sourceChanged || placeChanged;
     if (substantive && (data.status === 'PUBLISHED' || data.status === 'APPROVED')) {
       const confirmed = window.confirm(
         'Ce changement de fond renvoie la question en relecture : elle disparaîtra des entraînements jusqu’à sa nouvelle validation. Continuer ?',
@@ -179,6 +189,7 @@ export function QuestionEditor({ id }: { id: number }) {
           answerSourceId: form.answerSourceId,
           difficulty: form.difficulty,
           reviewNote: form.reviewNote || null,
+          ...(data.type === 'ORIGINAL_SITUATION' ? { scenePlace: form.scenePlace || null } : {}),
         }),
       'Modifications enregistrées. L’ancienne version est gardée dans l’historique.',
     );
@@ -186,6 +197,7 @@ export function QuestionEditor({ id }: { id: number }) {
   }
 
   async function transition(to: ContentStatus) {
+    if (!confirmStatusChange(to)) return;
     const ok = await action.run(
       () => send('POST', `/api/admin/questions/${id}/transition`, { to, note: note.trim() || undefined }),
       'Statut mis à jour.',
@@ -277,7 +289,7 @@ export function QuestionEditor({ id }: { id: number }) {
                     {target.label}
                   </button>
                 ))}
-                <p className="text-xs text-encre-doux">La validation doit venir d’une autre personne que la dernière à avoir modifié la question.</p>
+                <p className="text-petit text-encre-doux">La validation doit venir d’une autre personne que la dernière à avoir modifié la question.</p>
               </div>
             )}
           </Card>
@@ -317,7 +329,7 @@ export function QuestionEditor({ id }: { id: number }) {
                         Version {version.version} · {formatDateTime(version.createdAt)}
                         {version.editor && ` · avant modification par ${version.editor.email}`}
                       </summary>
-                      <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-papier p-2 text-xs">{JSON.stringify(version.snapshot, null, 2)}</pre>
+                      <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-papier p-2 text-petit">{JSON.stringify(version.snapshot, null, 2)}</pre>
                     </details>
                   </li>
                 ))}
@@ -358,7 +370,7 @@ function QuestionForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid content-start gap-5 rounded-carte border border-ligne bg-white p-5 shadow-carte">
+    <form method="post" onSubmit={submit} className="grid content-start gap-5 rounded-carte border border-ligne bg-white p-5 shadow-carte">
       <fieldset disabled={readOnly || pending} className="grid min-w-0 gap-5">
         {creating && (
           <label className="grid gap-1 text-petit font-bold">
@@ -453,6 +465,24 @@ function QuestionForm({
               <option value={3}>3 · difficile</option>
             </select>
           </label>
+          {form.type === 'ORIGINAL_SITUATION' && (
+            <label className="grid gap-1 text-petit font-bold">
+              Lieu de la scène
+              <select
+                value={form.scenePlace}
+                onChange={(event) => set({ scenePlace: event.target.value as ScenePlace | '' })}
+                className={selectClasses}
+              >
+                <option value="">Aucun lieu (pas de bandeau)</option>
+                {SCENE_PLACES.map((place) => (
+                  <option key={place} value={place}>
+                    {SCENE_PLACE_LABELS[place]}
+                  </option>
+                ))}
+              </select>
+              <span className="font-normal text-encre-doux">Affiché en bandeau au-dessus de la scène. Il ne doit pas laisser deviner la réponse.</span>
+            </label>
+          )}
         </div>
 
         <fieldset>

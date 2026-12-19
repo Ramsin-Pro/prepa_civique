@@ -18,10 +18,9 @@ name: Série personnalisée, retour à une question corrigée et recherche dans 
     element: "Question suivante"
     direction: DOWN
 - tapOn: "Question suivante"
-- scrollUntilVisible:
-    element: "← Question précédente"
-    direction: DOWN
-- tapOn: "← Question précédente"
+# Le petit bouton flèche, à gauche de « Valider ma réponse », rouvre la question précédente
+- tapOn:
+    id: "revoir-question-precedente"
 - assertVisible: ".*déjà corrigée"
 - openLink: http://localhost:3001/fiches
 - tapOn: "Chercher une fiche"

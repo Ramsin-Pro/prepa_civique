@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { buttonClasses } from '@/components/button';
 import { Checkbox, Field, FormAlert, PasswordField } from '@/components/form';
 import { RequestError, errorMessage, send } from '@/lib/client';
 import { formatPrice, frenchDateFormat } from '@/lib/labels';
 import type { Account, OrderStatus } from '@/lib/types';
+import { RefundRequest } from './refund-request';
 
 type PathOption = { slug: string; title: string };
 
@@ -31,7 +32,7 @@ export function AccountSettings({ account, paths }: { account: Account; paths: P
         <ChangeEmailForm email={account.email} />
       </Section>
       <Section title="Mot de passe" id="mot-de-passe">
-        <ChangePasswordForm />
+        <ChangePasswordForm email={account.email} />
       </Section>
       <Section title="Mes achats" id="achats">
         <Orders account={account} />
@@ -59,7 +60,7 @@ export function AccountSettings({ account, paths }: { account: Account; paths: P
             .
           </p>
         ) : (
-          <DeleteAccountForm hasOrders={account.orders.length > 0} />
+          <DeleteAccountForm email={account.email} hasOrders={account.orders.length > 0} />
         )}
       </Section>
     </div>
@@ -77,7 +78,12 @@ function Section({ title, id, danger = false, children }: { title: string; id: s
   );
 }
 
+/**
+ * Envoi d'un formulaire du compte : un seul à la fois (un double appui ne part pas deux fois), message d'erreur ou de
+ * réussite, erreurs par champ. La saisie n'est jamais effacée en cas d'échec.
+ */
 function useSubmit() {
+  const inFlight = useRef(false);
   const [state, setState] = useState<{ sending: boolean; error: string | null; fields: Record<string, string>; done: string | null }>({
     sending: false,
     error: null,
@@ -85,6 +91,8 @@ function useSubmit() {
     done: null,
   });
   async function run(action: () => Promise<unknown>, success: string) {
+    if (inFlight.current) return false;
+    inFlight.current = true;
     setState({ sending: true, error: null, fields: {}, done: null });
     try {
       await action();
@@ -93,6 +101,8 @@ function useSubmit() {
     } catch (caught) {
       setState({ sending: false, error: errorMessage(caught), fields: caught instanceof RequestError ? caught.fields : {}, done: null });
       return false;
+    } finally {
+      inFlight.current = false;
     }
   }
   return { ...state, run };
@@ -126,7 +136,7 @@ function ProfileForm({ account, paths }: { account: Account; paths: PathOption[]
   }
 
   return (
-    <form onSubmit={save} className="grid gap-4">
+    <form method="post" onSubmit={save} className="grid gap-4">
       <Feedback error={submit.error} done={submit.done} />
       {paths.length > 0 && (
         <div>
@@ -188,7 +198,7 @@ function ChangeEmailForm({ email }: { email: string }) {
   }
 
   return (
-    <form onSubmit={save} className="grid max-w-md gap-4">
+    <form method="post" onSubmit={save} className="grid max-w-md gap-4">
       <p>
         Adresse actuelle : <strong>{email}</strong>
       </p>
@@ -204,7 +214,15 @@ function ChangeEmailForm({ email }: { email: string }) {
   );
 }
 
-function ChangePasswordForm() {
+/**
+ * Identifiant du compte, invisible : le gestionnaire de mots de passe du navigateur sait ainsi à quel compte
+ * rattacher le mot de passe saisi ou changé.
+ */
+function UsernameHint({ email }: { email: string }) {
+  return <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />;
+}
+
+function ChangePasswordForm({ email }: { email: string }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const submit = useSubmit();
@@ -222,7 +240,8 @@ function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={save} className="grid max-w-md gap-4">
+    <form method="post" onSubmit={save} className="grid max-w-md gap-4">
+      <UsernameHint email={email} />
       <Feedback error={submit.error} done={submit.done} />
       <PasswordField label="Mot de passe actuel" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
       <PasswordField
@@ -269,6 +288,16 @@ function Orders({ account }: { account: Account }) {
                   reçu
                 </a>
               </span>
+              {order.plan.audience === 'INDIVIDUAL' && (
+                <RefundRequest
+                  variant="list"
+                  orderId={order.id}
+                  status={order.status}
+                  refundableUntil={order.refundableUntil}
+                  refundBlockedReason={order.refundBlockedReason}
+                  amount={price(order.amountCents, order.currency)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -387,7 +416,7 @@ function Memberships({ account }: { account: Account }) {
   );
 }
 
-function DeleteAccountForm({ hasOrders }: { hasOrders: boolean }) {
+function DeleteAccountForm({ email, hasOrders }: { email: string; hasOrders: boolean }) {
   const [password, setPassword] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const submit = useSubmit();
@@ -395,16 +424,27 @@ function DeleteAccountForm({ hasOrders }: { hasOrders: boolean }) {
   async function remove(event: FormEvent) {
     event.preventDefault();
     if (!confirmed) return;
-    const ok = await submit.run(() => send('DELETE', '/api/account', { password }), 'Votre compte est supprimé.');
+    const ok = await submit.run(async () => {
+      try {
+        await send('DELETE', '/api/account', { password });
+      } catch (caught) {
+        // Session disparue : souvent une suppression réussie dont la réponse s'est perdue (coupure), puis un nouvel essai.
+        if (caught instanceof RequestError && caught.status === 401) {
+          throw new Error('Vous n’êtes plus connecté. Si la connexion a coupé pendant la suppression, votre compte est sans doute déjà supprimé : essayez de vous connecter pour le vérifier.');
+        }
+        throw caught;
+      }
+    }, 'Votre compte est supprimé.');
     if (ok) window.location.assign('/?compte=supprime');
   }
 
   return (
-    <form onSubmit={remove} className="grid max-w-md gap-4">
+    <form method="post" onSubmit={remove} className="grid max-w-md gap-4">
       <p>
         Votre progression, vos favoris et vos examens blancs sont effacés définitivement.
         {hasOrders && ' Vos factures sont gardées le temps exigé par la loi comptable, sans lien avec votre adresse email.'}
       </p>
+      <UsernameHint email={email} />
       <Feedback error={submit.error} done={null} />
       <PasswordField label="Mot de passe" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
       <Checkbox checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}>

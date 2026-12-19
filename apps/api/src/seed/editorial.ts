@@ -6,15 +6,26 @@ import { z } from 'zod';
 
 const contentDir = new URL('../../content/', import.meta.url);
 
+/** « L'essentiel » d'une fiche : 3 phrases de 20 mots au plus (au-delà, la phrase est signalée pour relecture). */
+export const ESSENTIALS_COUNT = 3;
+export const ESSENTIAL_MAX_WORDS = 20;
+
+/** Mots d'une phrase : les signes isolés (deux-points, guillemets, tirets) ne comptent pas. */
+export const wordCount = (sentence: string) => sentence.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
+
 const sheetSchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'slug en minuscules et tirets'),
   notion: z.string().min(1).nullable().optional(),
   title: z.string().trim().min(3).max(160),
   summary: z.string().trim().min(20).max(1500),
+  // « L'essentiel en 3 phrases » (audit du 21/11/2026, R16) : des phrases courtes, tirées de la fiche seulement.
+  essentials: z.array(z.string().trim().min(10).max(200)).max(ESSENTIALS_COUNT).default([]),
+  // Un seul repère pour mémoriser (« Retenez : … », R16), facultatif.
+  memoryTip: z.string().trim().min(10).max(200).nullable().optional(),
   keyPoints: z.array(z.string().trim().min(3).max(500)).min(2).max(12),
   examples: z.array(z.string().trim().min(3).max(600)).max(8).default([]),
   vocabulary: z.array(z.object({ term: z.string().trim().min(1).max(80), definition: z.string().trim().min(3).max(400) })).max(12).default([]),
-  sources: z.array(z.object({ label: z.string().trim().min(3).max(200), url: z.url() })).min(1).max(8),
+  sources: z.array(z.object({ label: z.string().trim().min(3).max(200), url: z.url({ protocol: /^https?$/ }) })).min(1).max(8),
   confidence: z.enum(['high', 'medium', 'low']),
   // Notes pour la relecture : ce qu'il faut vérifier, avec les dates de consultation des sources.
   reviewNote: z.string().trim().max(4000).nullable().optional(),
@@ -47,6 +58,13 @@ export function loadSheets(topicSlugs: ReadonlySet<string>): { sheets: SheetDraf
   for (const sheet of sheets) {
     if (seen.has(sheet.slug)) problems.push(`Fiche en double : ${sheet.slug}`);
     seen.add(sheet.slug);
+    // Contrôles éditoriaux de « L'essentiel » : signalés, sans bloquer le chargement.
+    if (sheet.essentials.length > 0 && sheet.essentials.length !== ESSENTIALS_COUNT) {
+      problems.push(`${sheet.slug} : ${sheet.essentials.length} phrase(s) dans « L’essentiel » au lieu de ${ESSENTIALS_COUNT}`);
+    }
+    for (const sentence of sheet.essentials) {
+      if (wordCount(sentence) > ESSENTIAL_MAX_WORDS) problems.push(`${sheet.slug} : phrase de l’essentiel trop longue (${wordCount(sentence)} mots) : « ${sentence} »`);
+    }
   }
   return { sheets: sheets.filter((sheet, index) => sheets.findIndex((other) => other.slug === sheet.slug) === index), problems };
 }

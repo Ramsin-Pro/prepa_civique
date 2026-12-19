@@ -16,30 +16,28 @@ if (process.env.VERCEL && !apiUrl.startsWith('https://')) {
   );
 }
 
-// Politique de sécurité du contenu : seulement des ressources du site lui-même, pas d'affichage dans un cadre,
-// formulaires et balise <base> verrouillés. Les scripts en ligne de Next.js imposent 'unsafe-inline' (sans nonce) ;
-// le développement a besoin de 'unsafe-eval' et du WebSocket du rechargement à chaud.
-const dev = process.env.NODE_ENV !== 'production';
-// Fixé au build : en Docker, l'en-tête HSTS est posé par le reverse proxy (docs/exploitation.md).
+// Garde-fous de la production sur Vercel (pas des aperçus) : sans adresse publique en https, les adresses canoniques,
+// le plan du site et les images de partage pointeraient vers localhost ; sans PROXY_SECRET, l'API verrait tous les
+// visiteurs derrière les mêmes serveurs de Vercel, et une seule personne pourrait bloquer la connexion des autres.
+if (process.env.VERCEL_ENV === 'production') {
+  const missing = [
+    ...((process.env.PUBLIC_URL ?? '').trim().startsWith('https://') ? [] : ["PUBLIC_URL (l'adresse https du site)"]),
+    ...((process.env.PROXY_SECRET ?? '').trim().length >= 32 ? [] : ['PROXY_SECRET (32 caractères au moins, le même que sur Railway)']),
+  ];
+  if (missing.length > 0) {
+    throw new Error(`Variables Vercel manquantes ou invalides (Settings > Environment Variables, case Production) : ${missing.join(' ; ')}.`);
+  }
+}
+
+// Fixé au build : en Docker, l'en-tête HSTS est posé par le reverse proxy (docs/exploitation.md). La politique de
+// sécurité du contenu est posée à chaque requête par src/proxy.ts, avec un nonce (src/lib/security-headers.ts).
 const https = (process.env.PUBLIC_URL ?? '').startsWith('https://');
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  `connect-src 'self'${dev ? ' ws:' : ''}`,
-  "media-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-src 'none'",
-  "frame-ancestors 'none'",
-  ...(https ? ['upgrade-insecure-requests'] : []),
-].join('; ');
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Dossier de sortie séparé possible (NEXT_DIST_DIR=.next-verif npx next build) : un build de contrôle ne touche pas
+  // au dossier du serveur de développement.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   outputFileTracingRoot: repoRoot,
   turbopack: { root: repoRoot },
   poweredByHeader: false,
@@ -56,8 +54,11 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          // Aucune de ces fonctions du navigateur ne sert au site : elles restent fermées, même à un script injecté.
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()',
+          },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           ...(https ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
         ],

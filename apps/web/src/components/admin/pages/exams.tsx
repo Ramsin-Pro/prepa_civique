@@ -76,14 +76,14 @@ export function ExamTemplatesAdmin() {
               <div>
                 <p className="font-bold">
                   {template.path.title} · version {template.version}{' '}
-                  {template.active && <span className="ml-1 rounded-md bg-sapin-50 px-2 py-0.5 text-xs font-bold text-sapin-700">Active</span>}
+                  {template.active && <span className="ml-1 rounded-md bg-sapin-50 px-2 py-0.5 text-petit font-bold text-sapin-700">Active</span>}
                 </p>
                 <p className="text-petit text-encre-doux">
                   {template.knowledgeCount} connaissance + {template.situationCount} mises en situation · {Math.round(template.durationSeconds / 60)} min · seuil{' '}
                   {template.passThreshold}/{template.knowledgeCount + template.situationCount} · {template.attempts} examen(s) passé(s) · créée le{' '}
                   {formatDate(template.createdAt)}
                 </p>
-                {template.regulatoryRef && <p className="mt-1 text-xs text-encre-doux">{template.regulatoryRef}</p>}
+                {template.regulatoryRef && <p className="mt-1 text-petit text-encre-doux">{template.regulatoryRef}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {rights.editContent && (
@@ -198,7 +198,7 @@ function NewVersionForm({
 
   return (
     <Card title={`Nouvelle version pour « ${from.path.title} »`} className="mt-6">
-      <form onSubmit={submit} className="grid gap-4">
+      <form method="post" onSubmit={submit} className="grid gap-4">
         {action.error && <ErrorNotice message={action.error} />}
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="grid gap-1 text-petit font-bold">

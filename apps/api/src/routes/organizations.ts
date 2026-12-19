@@ -1,13 +1,14 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { audit, track } from '../audit.js';
-import { requireUser } from '../auth/guards.js';
+import { checkoutLimiter, requireUser } from '../auth/guards.js';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { HttpError, notFound } from '../http/errors.js';
 import { idParam } from '../http/params.js';
+import { limiter } from '../http/rate-limit.js';
+import { allowSend } from '../http/throttle.js';
 import { userLearnerKey } from '../http/learner.js';
 import { sendMail } from '../mail/mailer.js';
 import { organizationMemberRemovedMail, organizationRequestAckMail } from '../mail/templates.js';
@@ -20,10 +21,12 @@ import {
   maskEmail,
   newInviteCode,
   normalizeCode,
+  oneLine,
   rotateInviteCode,
   seatSummary,
 } from '../organizations/service.js';
 import { MASTERED_BOX } from '../questions/learning.js';
+import { startCheckout } from '../premium/checkout.js';
 import { stripe } from '../premium/stripe.js';
 
 // Offre associations et structures : packs de places à tarif réduit, invitation des apprenants par un code,
@@ -49,19 +52,17 @@ organizationsRouter.get('/offer', async (_req, res) => {
 
 // ─── Demande de devis, de virement ou de pilote ─────────────────────────────
 
-const requestLimiter = rateLimit({
+const requestLimiter = limiter({
   windowMs: 60 * 60 * 1000,
   limit: 5,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
   skip: () => config.env === 'test',
 });
 
 const requestBody = z.object({
-  organizationName: z.string().trim().min(2, 'Indiquez le nom de la structure.').max(120),
+  organizationName: oneLine(2, 120, 'Indiquez le nom de la structure.'),
   kind: z.enum(ORGANIZATION_KINDS),
-  city: z.string().trim().max(80).optional(),
-  contactName: z.string().trim().min(2, 'Indiquez votre nom.').max(80),
+  city: oneLine(0, 80).optional(),
+  contactName: oneLine(2, 80, 'Indiquez votre nom.'),
   email: z.email('Adresse email invalide.').max(254).transform((value) => value.toLowerCase()),
   phone: z.string().trim().max(30).optional(),
   seats: z.coerce.number().int().min(1, 'Indiquez un nombre de personnes.').max(5000),
@@ -81,7 +82,8 @@ organizationsRouter.post('/requests', requestLimiter, async (req, res) => {
   await prisma.organizationRequest.create({
     data: { ...data, city: data.city || null, phone: data.phone || null, message: data.message || null },
   });
-  await sendMail(organizationRequestAckMail(data.email));
+  // Accusé de réception limité par adresse : le formulaire ne doit pas servir à envoyer des emails à quelqu'un d'autre.
+  if (allowSend(`demande-structure:${data.email}`, 3, 60 * 60 * 1000)) await sendMail(organizationRequestAckMail(data.email));
   res.status(201).json({ ok: true });
 });
 
@@ -90,16 +92,16 @@ organizationsRouter.post('/requests', requestLimiter, async (req, res) => {
 const checkoutBody = z.object({
   planCode: z.string().min(1),
   organization: z.object({
-    name: z.string().trim().min(2, 'Indiquez le nom de la structure.').max(120),
+    name: oneLine(2, 120, 'Indiquez le nom de la structure.'),
     kind: z.enum(ORGANIZATION_KINDS),
-    city: z.string().trim().max(80).optional(),
-    registration: z.string().trim().max(30).optional(),
-    contactName: z.string().trim().min(2, 'Indiquez votre nom.').max(80),
+    city: oneLine(0, 80).optional(),
+    registration: oneLine(0, 30).optional(),
+    contactName: oneLine(2, 80, 'Indiquez votre nom.'),
   }),
   salesTermsAccepted: z.literal(true, { message: 'Vous devez accepter les conditions générales de vente pour continuer.' }),
 });
 
-organizationsRouter.post('/checkout', async (req, res) => {
+organizationsRouter.post('/checkout', checkoutLimiter, async (req, res) => {
   const auth = requireUser(req);
   const body = checkoutBody.parse(req.body);
   if (!auth.emailVerified) throw new HttpError(403, 'email_not_verified', 'Confirmez votre adresse email avant de commander.');
@@ -126,48 +128,40 @@ organizationsRouter.post('/checkout', async (req, res) => {
     ? await prisma.organization.update({ where: { id: existing.id }, data: details, select: { id: true } })
     : await prisma.organization.create({ data: { ...details, ownerId: auth.userId, inviteCode: newInviteCode() }, select: { id: true } });
 
-  const order = await prisma.order.create({
-    data: {
-      userId: auth.userId,
-      planId: plan.id,
-      organizationId: organization.id,
-      amountCents: plan.priceCents,
-      currency: plan.currency,
-      provider: config.paymentProvider,
-      salesTermsVersion: config.salesTermsVersion,
-      salesTermsAcceptedAt: new Date(),
-    },
-  });
-  await track('checkout_start', { learnerKey: userLearnerKey(auth.userId) });
-
-  if (config.paymentProvider === 'simulation' || !stripe) {
-    res.status(201).json({ orderId: order.id, url: `/paiement/simulation?commande=${order.id}` });
-    return;
-  }
-
-  const session = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    locale: 'fr',
-    customer_email: auth.email,
-    client_reference_id: order.id,
-    metadata: { orderId: order.id, organizationId: organization.id },
-    payment_intent_data: { metadata: { orderId: order.id } },
-    invoice_creation: { enabled: true, invoice_data: { description: `${plan.name} pour ${details.name}`, custom_fields: details.registration ? [{ name: 'RNA / SIRET', value: details.registration }] : undefined } },
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: plan.currency.toLowerCase(),
-          unit_amount: plan.priceCents,
-          product_data: { name: `${plan.name} (${plan.seats} places)`, description: plan.description },
+  // Une commande en attente du même pack pour la même structure est reprise (réponse perdue) : voir startCheckout.
+  const started = await startCheckout(
+    { userId: auth.userId, planId: plan.id, organizationId: organization.id, amountCents: plan.priceCents, currency: plan.currency },
+    config.paymentProvider === 'stripe' ? stripe : null,
+    (orderId) => ({
+      mode: 'payment',
+      locale: 'fr',
+      customer_email: auth.email,
+      client_reference_id: orderId,
+      metadata: { orderId, organizationId: organization.id },
+      payment_intent_data: { metadata: { orderId } },
+      invoice_creation: {
+        enabled: true,
+        invoice_data: {
+          description: `${plan.name} pour ${details.name}`,
+          custom_fields: details.registration ? [{ name: 'RNA / SIRET', value: details.registration }] : undefined,
         },
       },
-    ],
-    success_url: `${config.publicUrl}/paiement/confirmation?commande=${order.id}`,
-    cancel_url: `${config.publicUrl}/associations?paiement=annule`,
-  });
-  await prisma.order.update({ where: { id: order.id }, data: { providerSessionId: session.id } });
-  res.status(201).json({ orderId: order.id, url: session.url });
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: plan.currency.toLowerCase(),
+            unit_amount: plan.priceCents,
+            product_data: { name: `${plan.name} (${plan.seats} places)`, description: plan.description },
+          },
+        },
+      ],
+      success_url: `${config.publicUrl}/paiement/confirmation?commande=${orderId}`,
+      cancel_url: `${config.publicUrl}/associations?paiement=annule`,
+    }),
+  );
+  if (!started.reused) await track('checkout_start', { learnerKey: userLearnerKey(auth.userId) });
+  res.status(201).json({ orderId: started.orderId, url: started.url });
 });
 
 // ─── Rejoindre une structure avec son code ──────────────────────────────────
@@ -246,9 +240,11 @@ async function memberProgress(userIds: string[]): Promise<Map<string, MemberProg
       where: { learnerKey: { in: keys }, box: { gte: MASTERED_BOX } },
       _count: { _all: true },
     }),
+    // Meilleur examen blanc dans les conditions de l'examen seulement : un examen personnalisé (plus de temps, lecture
+    // à voix haute) ne dit pas où en est la personne (décision n° 34).
     prisma.examAttempt.groupBy({
       by: ['learnerKey'],
-      where: { learnerKey: { in: keys }, endedAt: { not: null } },
+      where: { learnerKey: { in: keys }, endedAt: { not: null }, mode: 'REAL' },
       _max: { score: true, endedAt: true },
     }),
     prisma.visitorQuestionState.findMany({
@@ -360,10 +356,10 @@ organizationsRouter.get('/mine', async (req, res) => {
 });
 
 const organizationEditBody = z.object({
-  name: z.string().trim().min(2).max(120).optional(),
-  city: z.string().trim().max(80).nullable().optional(),
-  registration: z.string().trim().max(30).nullable().optional(),
-  contactName: z.string().trim().min(2).max(80).optional(),
+  name: oneLine(2, 120).optional(),
+  city: oneLine(0, 80).nullable().optional(),
+  registration: oneLine(0, 30).nullable().optional(),
+  contactName: oneLine(2, 80).optional(),
 });
 
 organizationsRouter.patch('/mine', async (req, res) => {

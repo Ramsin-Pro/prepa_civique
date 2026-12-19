@@ -19,11 +19,11 @@ export default async function ErrorsPage({ params }: { params: Promise<{ parcour
   if (!path?.active) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <TrainingHeader pathTitle={path.title} title="Mes erreurs">
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:pt-4">
+      <TrainingHeader pathTitle={path.title} pathSlug={path.slug} title="Mes erreurs" href={`/entrainement/${path.slug}/erreurs`}>
         Les questions que vous avez manquées la dernière fois. Une question réussie ici sort de la liste.
       </TrainingHeader>
-      <div className="mt-6">
+      <div className="sm:mt-2">
         <Quiz pathSlug={path.slug} mode="errors" />
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { hashPassword } from '../../src/auth/crypto.js';
@@ -35,6 +35,15 @@ export async function loginAs(app: Express, email: string) {
   const res = await agent.post('/api/auth/login').send({ email, password: PASSWORD });
   if (res.status !== 200) throw new Error(`Connexion impossible pour ${email} : ${res.status} ${JSON.stringify(res.body)}`);
   return agent;
+}
+
+/**
+ * Visiteur anonyme préparé à l'avance : son cookie, à envoyer dans l'en-tête Cookie, et son empreinte (learnerKey),
+ * pour créer en base une progression faite sans compte.
+ */
+export function newVisitor() {
+  const token = randomBytes(32).toString('base64url');
+  return { cookie: `visiteur=${token}`, learnerKey: createHash('sha256').update(token).digest('hex') };
 }
 
 /** Jeton du dernier lien envoyé à une adresse (emails gardés en mémoire pendant les tests). */

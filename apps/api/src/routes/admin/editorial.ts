@@ -17,6 +17,15 @@ const STATUSES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as 
 const today = () => new Date(new Date().toISOString().slice(0, 10));
 const statusQuery = z.object({ status: z.enum(STATUSES).optional() });
 
+/**
+ * Adresse d'une source, affichée comme lien sur le site : http ou https seulement. Une adresse « javascript: » ou
+ * « data: » serait exécutée au clic d'un candidat (XSS stockée).
+ */
+export const webUrl = z.url({ protocol: /^https?$/, error: 'Adresse web attendue (http:// ou https://).' }).max(2000);
+
+const conflict = () =>
+  new HttpError(409, 'version_conflict', 'Ce contenu a été modifié entre-temps. Rechargez la page pour voir la dernière version.');
+
 /** Dernière personne à avoir modifié une fiche ou une page, d'après le journal (relecture à quatre yeux). */
 async function lastEditor(entity: 'sheet' | 'page', id: number) {
   const entry = await prisma.auditLog.findFirst({
@@ -69,7 +78,7 @@ const pathBody = z.object({
   active: z.boolean().optional(),
   position: z.number().int().min(0).max(100).optional(),
   // Sources officielles et date de vérification affichées sur la page du parcours (E03)
-  sources: z.array(z.object({ label: z.string().trim().min(3).max(200), url: z.url() })).max(10).optional(),
+  sources: z.array(z.object({ label: z.string().trim().min(3).max(200), url: webUrl })).max(10).optional(),
   verifiedAt: z.iso.date().nullable().optional(),
 });
 
@@ -150,12 +159,15 @@ adminEditorialRouter.get('/sheets/:id', async (req, res) => {
 const sheetBody = z.object({
   title: z.string().trim().min(3).max(160).optional(),
   summary: z.string().trim().min(10).max(1500).optional(),
+  // « L'essentiel en 3 phrases » et le repère « Retenez » (R16), relus comme le reste de la fiche.
+  essentials: z.array(z.string().trim().min(1).max(200)).max(3).optional(),
+  memoryTip: z.string().trim().max(200).nullable().optional(),
   notion: z.string().trim().max(80).nullable().optional(),
   position: z.number().int().min(0).max(1000).optional(),
   keyPoints: z.array(z.string().trim().min(1).max(500)).max(12).optional(),
   examples: z.array(z.string().trim().min(1).max(600)).max(8).optional(),
   vocabulary: z.array(z.object({ term: z.string().trim().min(1).max(80), definition: z.string().trim().min(1).max(400) })).max(12).optional(),
-  sources: z.array(z.object({ label: z.string().trim().min(1).max(200), url: z.url() })).max(8).optional(),
+  sources: z.array(z.object({ label: z.string().trim().min(1).max(200), url: webUrl })).max(8).optional(),
   reviewNote: z.string().trim().max(4000).nullable().optional(),
 });
 
@@ -167,7 +179,10 @@ adminEditorialRouter.patch('/sheets/:id', editors, async (req, res) => {
   if (!sheet) throw notFound('Fiche introuvable.');
   // Une fiche validée ou publiée qui change repasse en relecture.
   const status = sheet.status === 'APPROVED' || sheet.status === 'PUBLISHED' ? 'IN_REVIEW' : sheet.status;
-  await prisma.revisionSheet.update({ where: { id }, data: { ...body, notion: body.notion === '' ? null : body.notion, status } });
+  await prisma.revisionSheet.update({
+    where: { id },
+    data: { ...body, notion: body.notion === '' ? null : body.notion, memoryTip: body.memoryTip === '' ? null : body.memoryTip, status },
+  });
   await audit(actor.userId, 'sheet.edit', 'sheet', id, { fields: Object.keys(body), ...(status !== sheet.status ? { status } : {}) });
   res.json({ ok: true, status, statusChanged: status !== sheet.status });
 });
@@ -182,18 +197,20 @@ adminEditorialRouter.post('/sheets/:id/transition', editors, async (req, res) =>
   const actor = requireUser(req);
   const id = idParam.parse(req.params.id);
   const { to, reviewerName } = sheetTransitionBody.parse(req.body);
-  const sheet = await prisma.revisionSheet.findUnique({ where: { id }, select: { status: true, reviewedByName: true } });
+  const sheet = await prisma.revisionSheet.findUnique({ where: { id }, select: { status: true, reviewedByName: true, updatedAt: true } });
   if (!sheet) throw notFound('Fiche introuvable.');
   const { selfApproved } = assertTransition(sheet.status, to, actor, await lastEditor('sheet', id));
   const approving = approves(sheet.status, to);
-  await prisma.revisionSheet.update({
-    where: { id },
+  // Seulement si la fiche n'a pas changé depuis sa lecture : une modification faite entre-temps n'est jamais validée sans être relue.
+  const { count } = await prisma.revisionSheet.updateMany({
+    where: { id, status: sheet.status, updatedAt: sheet.updatedAt },
     data: {
       status: to,
       ...(approving ? { reviewedAt: today(), reviewedByName: reviewerName ?? sheet.reviewedByName ?? 'Équipe éditoriale' } : {}),
       ...(to === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
     },
   });
+  if (count === 0) throw conflict();
   await audit(actor.userId, `sheet.${to.toLowerCase()}`, 'sheet', id, { from: sheet.status, to, ...(selfApproved ? { selfApproved } : {}) });
   res.json({ ok: true, status: to });
 });
@@ -237,13 +254,14 @@ adminEditorialRouter.post('/pages/:id/transition', editors, async (req, res) => 
   const actor = requireUser(req);
   const id = idParam.parse(req.params.id);
   const { to } = z.object({ to: z.enum(STATUSES) }).parse(req.body);
-  const page = await prisma.contentPage.findUnique({ where: { id }, select: { status: true } });
+  const page = await prisma.contentPage.findUnique({ where: { id }, select: { status: true, updatedAt: true } });
   if (!page) throw notFound('Page introuvable.');
   const { selfApproved } = assertTransition(page.status, to, actor, await lastEditor('page', id));
-  await prisma.contentPage.update({
-    where: { id },
+  const { count } = await prisma.contentPage.updateMany({
+    where: { id, status: page.status, updatedAt: page.updatedAt },
     data: { status: to, ...(approves(page.status, to) ? { reviewedAt: new Date() } : {}), ...(to === 'PUBLISHED' ? { publishedAt: new Date() } : {}) },
   });
+  if (count === 0) throw conflict();
   await audit(actor.userId, `page.${to.toLowerCase()}`, 'page', id, { from: page.status, to, ...(selfApproved ? { selfApproved } : {}) });
   res.json({ ok: true, status: to });
 });
@@ -276,6 +294,9 @@ adminEditorialRouter.patch('/glossary/:id', editors, async (req, res) => {
   const id = idParam.parse(req.params.id);
   const body = glossaryBody.partial().parse(req.body);
   if (!(await prisma.glossaryTerm.count({ where: { id } }))) throw notFound('Mot introuvable.');
+  if (body.term && (await prisma.glossaryTerm.count({ where: { id: { not: id }, term: { equals: body.term, mode: 'insensitive' } } }))) {
+    throw new HttpError(409, 'duplicate_term', 'Ce mot est déjà dans le lexique.');
+  }
   await prisma.glossaryTerm.update({ where: { id }, data: body });
   clearGlossaryCache();
   await audit(actor.userId, 'glossary.edit', 'glossary', id, body);
@@ -347,7 +368,7 @@ adminEditorialRouter.get('/sources', async (_req, res) => {
 
 const sourceBody = z.object({
   label: z.string().trim().min(3).max(300),
-  url: z.url().nullable().optional(),
+  url: webUrl.nullable().optional(),
   licence: z.string().trim().max(200).nullable().optional(),
   consultedAt: z.iso.date().nullable().optional(),
 });

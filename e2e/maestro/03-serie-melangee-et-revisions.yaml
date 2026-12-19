@@ -1,9 +1,15 @@
 url: http://localhost:3001/entrainement
 name: Série mélangée puis révisions
 ---
-- launchApp
+# Nouveau visiteur : l'essai sans compte (10 questions) n'est pas entamé par un autre scénario.
+- launchApp:
+    clearState: true
+# Les autres façons de s'entraîner viennent après les thèmes
+- scrollUntilVisible:
+    element: "Série mélangée"
+    direction: DOWN
 - tapOn: "Série mélangée"
-- assertVisible: "Ajouter aux favoris"
+- assertVisible: "Garder.*"
 - scrollUntilVisible:
     element:
       id: "proposition-2"
@@ -15,7 +21,7 @@ name: Série mélangée puis révisions
     direction: DOWN
 - tapOn: "Valider ma réponse"
 - scrollUntilVisible:
-    element: "(Vous la reverrez.*|Cette question reviendra dans vos révisions.*)"
+    element: "(Vous la reverrez.*|Cette question reviendra bientôt.*)"
     direction: DOWN
 - openLink: http://localhost:3001/entrainement/carte-de-sejour-pluriannuelle/revisions
 - assertVisible: "Les questions que vous avez manquées.*"

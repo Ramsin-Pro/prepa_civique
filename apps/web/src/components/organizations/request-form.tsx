@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { buttonClasses } from '@/components/button';
 import { Field, FormAlert } from '@/components/form';
 import { RequestError, errorMessage, send } from '@/lib/client';
@@ -27,6 +27,15 @@ export function OrganizationRequestForm({ kinds }: { kinds: OrganizationKind[] }
     message: '',
     website: '',
   });
+  // Le bouton « Demander des places d'essai » mène ici (#demande-essai) : le choix « Des places d'essai » est coché.
+  useEffect(() => {
+    const preselect = () => {
+      if (window.location.hash === '#demande-essai') setForm((current) => ({ ...current, wish: 'pilote' }));
+    };
+    preselect();
+    window.addEventListener('hashchange', preselect);
+    return () => window.removeEventListener('hashchange', preselect);
+  }, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -35,6 +44,7 @@ export function OrganizationRequestForm({ kinds }: { kinds: OrganizationKind[] }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (sending) return;
     setSending(true);
     setError(null);
     setFields({});
@@ -59,9 +69,9 @@ export function OrganizationRequestForm({ kinds }: { kinds: OrganizationKind[] }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-5">
+    <form method="post" onSubmit={submit} noValidate className="grid gap-5">
       {error && <FormAlert reveal>{error}</FormAlert>}
-      <fieldset>
+      <fieldset id="demande-essai" className="scroll-mt-24">
         <legend className="font-bold">Vous souhaitez</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {WISHES.map((wish) => (

@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator } from 'express-rate-limit';
+import { limiter } from '../http/rate-limit.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
@@ -13,14 +14,14 @@ export const reportsRouter = Router();
 // Signalement anonyme, sans champ piège (le formulaire du site n'en envoie pas) : plafonds par adresse IP pour qu'un
 // script ne noie pas la file de relecture. Quelques signalements par heure, et pas plus de trois par jour pour une même
 // question, ce qui laisse plusieurs personnes d'une même salle signaler la même erreur.
-const reportLimiter = rateLimit({
+const reportLimiter = limiter({
   windowMs: 60 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: () => config.env === 'test',
 });
-const questionReportLimiter = rateLimit({
+const questionReportLimiter = limiter({
   windowMs: 24 * 60 * 60 * 1000,
   limit: 3,
   standardHeaders: 'draft-8',

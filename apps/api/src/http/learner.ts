@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { prisma } from '../db.js';
+import { keepTrialUsage } from '../premium/access.js';
 import { ensureVisitor, visitorHash } from './visitor.js';
 
 // L'apprenant est la personne dont on suit la progression : le compte s'il est connecté,
@@ -16,16 +17,30 @@ export function ensureLearner(req: Request, res: Response): string {
 }
 
 /**
+ * À la connexion et à l'inscription : la progression de l'essai rejoint le compte, puis le cookie « essai » la compte
+ * encore après la déconnexion. Un échec est journalisé sans empêcher la connexion : la progression reste celle du
+ * visiteur (toujours comptée dans son essai) et rejoindra le compte à la connexion suivante.
+ */
+export async function attachTrialToAccount(req: Request, res: Response, userId: string) {
+  try {
+    keepTrialUsage(req, res, await mergeVisitorProgress(req, userId));
+  } catch (error) {
+    req.log.error({ err: error }, 'Rattachement de la progression d’essai impossible');
+  }
+}
+
+/**
  * Rattache au compte la progression du visiteur anonyme : révisions, favoris (questions et fiches) et examens blancs.
  * Pour une question suivie des deux côtés, l'état le plus récent l'emporte et les compteurs s'additionnent.
  * Le visiteur garde une trace de ses examens blancs : son examen gratuit reste utilisé après la déconnexion.
+ * Renvoie le nombre de questions travaillées par le visiteur qui ont rejoint le compte (0 sans cookie visiteur).
  */
-export async function mergeVisitorProgress(req: Request, userId: string) {
+export async function mergeVisitorProgress(req: Request, userId: string): Promise<number> {
   const visitor = visitorHash(req);
-  if (!visitor) return;
+  if (!visitor) return 0;
   const target = userLearnerKey(userId);
 
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const [fromVisitor, fromUser] = await Promise.all([
       tx.visitorQuestionState.findMany({ where: { learnerKey: visitor } }),
       tx.visitorQuestionState.findMany({ where: { learnerKey: target } }),
@@ -73,15 +88,18 @@ export async function mergeVisitorProgress(req: Request, userId: string) {
     // garde une trace sans questions ni réponses, déjà expirée et jamais terminée : invisible dans ses listes, elle
     // compte seulement dans ses examens commencés. Sans elle, se déconnecter rendrait l'examen gratuit, à refaire
     // autant de fois que l'on se connecte. Les traces ne sont jamais rattachées à un compte.
-    const attempts = await tx.examAttempt.findMany({
+    // Une seule requête déplace et renvoie les examens : deux connexions simultanées du même navigateur ne laissent
+    // pas deux traces par examen (l'examen gratuit compterait double).
+    const moved = await tx.examAttempt.updateManyAndReturn({
       where: { learnerKey: visitor, items: { some: {} } },
-      select: { id: true, templateId: true, startedAt: true },
+      data: { learnerKey: target },
+      select: { templateId: true, startedAt: true },
     });
-    if (attempts.length > 0) {
-      await tx.examAttempt.updateMany({ where: { id: { in: attempts.map((attempt) => attempt.id) } }, data: { learnerKey: target } });
+    if (moved.length > 0) {
       await tx.examAttempt.createMany({
-        data: attempts.map(({ templateId, startedAt }) => ({ templateId, learnerKey: visitor, startedAt, expiresAt: startedAt })),
+        data: moved.map(({ templateId, startedAt }) => ({ templateId, learnerKey: visitor, startedAt, expiresAt: startedAt })),
       });
     }
+    return fromVisitor.length;
   });
 }

@@ -1,16 +1,37 @@
 url: http://localhost:3001/examen-blanc
 name: Examen blanc complet, de la préparation au résultat
 ---
-# Nouveau visiteur : aucun examen en cours à reprendre.
+# Nouveau navigateur, puis connexion : commencer un examen blanc demande un compte. Le compte de démonstration
+# (Premium en développement) n'a pas de limite d'examens blancs.
 - launchApp:
     clearState: true
-- assertVisible: "Passez l’examen dans les conditions réelles"
-- assertVisible: "Consignes"
+- runFlow:
+    file: _connexion-apprenant.yaml
+    env:
+      SUITE: /examen-blanc
+- assertVisible: "Entraînez-vous dans les conditions de l’examen"
+# Deux modes avant de commencer (décision n° 34). « Comme le jour de l'examen », recommandé, est coché par défaut :
+# le scénario le garde (40 questions, 45 minutes, sans aide). Les réglages n'apparaissent que pour l'examen personnalisé.
+- assertVisible: "Comment voulez-vous passer l’examen blanc ?"
+- assertVisible: "Comme le jour de l’examen"
+- assertVisible: "Recommandé"
+- assertVisible: "Examen personnalisé"
+- assertNotVisible: "Vos réglages"
+# Le bouton est sous le choix du mode ; les consignes sont repliées dessous.
+- scrollUntilVisible:
+    element: "Le chronomètre démarre quand vous touchez le bouton."
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Les consignes"
+    direction: DOWN
 - scrollUntilVisible:
     element: "Commencer l’examen blanc"
-    direction: DOWN
+    direction: UP
 - tapOn: "Commencer l’examen blanc"
 - assertVisible: "Terminer l’examen"
+# Mode réel : ni lecture à voix haute, ni rappel « examen personnalisé ».
+- assertNotVisible: "Écouter la question"
+- assertNotVisible: "Examen personnalisé : ce ne sont pas les conditions de l’examen."
 - scrollUntilVisible:
     element:
       id: "proposition-1"
@@ -35,17 +56,37 @@ name: Examen blanc complet, de la préparation au résultat
     element: "Précédente"
     direction: DOWN
 - tapOn: "Précédente"
+# Une question peut être marquée pour y revenir, et la grille le montre.
+- scrollUntilVisible:
+    element: "Marquer pour y revenir"
+    direction: DOWN
+- tapOn: "Marquer pour y revenir"
+- assertVisible: "Marquée pour y revenir"
+- scrollUntilVisible:
+    element: 'Voir toutes les questions \(1 marquée\)'
+    direction: DOWN
+- tapOn: 'Voir toutes les questions \(1 marquée\)'
+- assertVisible: "Sans réponse"
 # Le bouton du bandeau reste visible en haut de l'écran.
 - tapOn: "Terminer l’examen"
 - assertVisible: "Terminer l’examen blanc ?"
 - tapOn: "Terminer maintenant"
 - assertVisible: "Seuil pas encore atteint"
 - assertVisible: "C’est un entraînement. Seul l’examen officiel donne l’attestation de réussite."
+# Moins de la moitié des bonnes réponses : un premier repère, sans répéter l'écart au seuil.
+- assertVisible: "C’est un premier repère.*"
+- assertVisible: "Votre plan : 3 séries"
+# La correction est repliée par thème : on en ouvre un.
 - scrollUntilVisible:
-    element: "Revoir mes erreurs"
+    element: ".* questions? à revoir"
     direction: DOWN
-- tapOn: "Revoir mes erreurs"
-- assertVisible: "Mes révisions"
+- tapOn: ".* questions? à revoir"
+- assertVisible: "(Pas de réponse|Votre réponse : .*)"
+# Retour au plan : la troisième série ouvre les révisions.
+- scrollUntilVisible:
+    element: "Mes révisions"
+    direction: UP
+- tapOn: "Mes révisions"
 # Révisions : des questions à revoir, ou aucune si les deux réponses étaient justes
 - scrollUntilVisible:
     element: "(Valider ma réponse|Aucune question à revoir pour le moment)"

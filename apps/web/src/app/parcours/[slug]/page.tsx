@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { ArrowRightIcon, SourceIcon } from '@/components/icons';
-import { ApiError, apiGet } from '@/lib/api';
+import { ApiError, apiGet, getFreeOffer } from '@/lib/api';
 import { withFirstOfMonth } from '@/lib/labels';
-import { breadcrumb, jsonLd, organization, pageMetadata } from '@/lib/seo';
+import { externalUrl } from '@/lib/navigation';
+import { questionBreakdown } from '@/lib/path-figures';
+import { jsonLd, organization, pageMetadata } from '@/lib/seo';
 import type { ExamTemplateSummary, PathSummary } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,10 +42,13 @@ export default async function PathPage({ params }: { params: Params }) {
   const { slug } = await params;
   const path = await loadPath(slug);
   if (!path) notFound();
-  const template = path.active
-    ? await apiGet<ExamTemplateSummary>(`/api/exams/template?path=${path.slug}`).catch(() => null)
-    : null;
+  const [template, free] = await Promise.all([
+    path.active ? apiGet<ExamTemplateSummary>(`/api/exams/template?path=${path.slug}`).catch(() => null) : null,
+    getFreeOffer(),
+  ]);
   const totalQuestions = path.topics.reduce((sum, topic) => sum + topic.questionCount, 0);
+  // D'où vient ce total (audit du 21/11/2026, P1-6) : énoncés de la liste officielle et mises en situation rédigées par l'équipe.
+  const breakdown = questionBreakdown(path);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
@@ -60,11 +65,7 @@ export default async function PathPage({ params }: { params: Params }) {
           })}
         />
       )}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLd(breadcrumb([{ name: 'Parcours', path: '/parcours' }, { name: path.title, path: `/parcours/${path.slug}` }]))}
-      />
-      <Eyebrow>Parcours</Eyebrow>
+<Breadcrumbs items={[{ name: 'Les parcours', href: '/parcours' }, { name: path.title, href: `/parcours/${path.slug}` }]} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.75rem]">{path.title}</h1>
       <p className="mt-3 max-w-2xl text-encre-doux">{path.description}</p>
 
@@ -100,6 +101,7 @@ export default async function PathPage({ params }: { params: Params }) {
             <h2 id="themes" className="text-[1.375rem]">
               Les 5 thèmes ({totalQuestions} questions pour s’entraîner)
             </h2>
+            {breakdown && <p className="mt-1 text-encre-doux">{breakdown}.</p>}
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {path.topics.map((topic) => (
                 <li key={topic.slug}>
@@ -127,7 +129,8 @@ export default async function PathPage({ params }: { params: Params }) {
             </Link>
           </div>
           <p className="mt-4 text-petit text-encre-doux">
-            Gratuit pour commencer, sans inscription. Toutes les questions et des examens blancs illimités avec le{' '}
+            Essayez {free?.anonymousTrialQuestions ?? 10} questions sans inscription, puis continuez avec un compte gratuit. Toutes les
+            questions et des examens blancs illimités avec le{' '}
             <Link href="/tarifs" className="font-bold text-sapin-700 underline underline-offset-4">
               Premium
             </Link>
@@ -145,9 +148,14 @@ export default async function PathPage({ params }: { params: Params }) {
             {path.sources.map((source) => (
               <li key={source.url} className="flex items-start gap-2">
                 <SourceIcon className="mt-1 size-3.5 flex-none text-encre-doux" />
-                <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-sapin-700 underline underline-offset-4">
-                  {source.label}
-                </a>
+                {/* Adresse saisie au back-office : seulement http ou https, sinon le libellé seul. */}
+                {externalUrl(source.url) ? (
+                  <a href={externalUrl(source.url)} target="_blank" rel="noopener noreferrer" className="text-sapin-700 underline underline-offset-4">
+                    {source.label}
+                  </a>
+                ) : (
+                  <span>{source.label}</span>
+                )}
               </li>
             ))}
           </ul>

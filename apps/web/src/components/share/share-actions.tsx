@@ -65,7 +65,7 @@ export function ProposeToAssociation({ className = '' }: { className?: string })
 /** Après un bon score : le bouche-à-oreille de la communauté est ce qui convainc le plus. */
 export function ShareWithFriend({ className = '' }: { className?: string }) {
   const origin = useSiteUrl();
-  const message = `Je m'entraîne à l'examen civique sur ${site.name} : les questions de la liste officielle avec les réponses expliquées, et un examen blanc gratuit. Ça peut t'aider : ${origin}`;
+  const message = `Je m'entraîne à l'examen civique sur ${site.name} : les questions de la liste officielle avec les réponses expliquées, et un examen blanc gratuit. Cela peut vous aider : ${origin}`;
   return (
     <div className={`rounded-xl border border-sapin-100 bg-sapin-50 p-4 ${className}`}>
       <p className="font-bold">Quelqu’un autour de vous prépare aussi l’examen ?</p>

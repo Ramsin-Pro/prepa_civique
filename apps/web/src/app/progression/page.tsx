@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { ArrowRightIcon } from '@/components/icons';
-import { MasteryBar } from '@/components/mastery-bar';
+import { MasteryBar, MasteryLegend, RETAINED_EXPLANATION } from '@/components/mastery-bar';
+import { nextStep } from '@/lib/next-step';
 import { ScoreHistory } from '@/components/score-history';
 import { PathSwitcher } from '@/components/path-switcher';
 import { ApiError, apiGet, choosePath } from '@/lib/api';
 import { SERVICE_UNAVAILABLE } from '@/lib/errors';
+import { CUSTOM_MODE_LABEL } from '@/lib/exam-modes';
 import { frenchDateFormat, plural } from '@/lib/labels';
 import type { PathSummary, Progress } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
-export const metadata: Metadata = { title: 'Ma progression' };
+export const metadata: Metadata = { title: 'Détail par thème', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
 const dayFormat = frenchDateFormat({ weekday: 'long', day: 'numeric', month: 'long' });
@@ -34,7 +36,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
-      <Eyebrow>Ma progression</Eyebrow>
+      <Breadcrumbs items={[{ name: 'Mon suivi', href: '/espace' }, { name: 'Détail par thème', href: '/progression' }]} structuredData={false} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.75rem]">Où en êtes-vous ?</h1>
 
       {error || !progress ? (
@@ -53,19 +55,18 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
 
 function Content({ progress }: { progress: Progress }) {
   const { totals, recommendation, path } = progress;
-  const started = totals.seen > 0;
+  const step = nextStep(progress);
 
   return (
     <>
       <p className="mt-3 max-w-2xl text-encre-doux">
-        Parcours : {path.title}. Votre progression est enregistrée sur cet appareil. Une question est « acquise » quand vous l’avez
-        réussie plusieurs fois, à quelques jours d’écart.
+        Parcours : {path.title}. Votre progression est enregistrée sur cet appareil. {RETAINED_EXPLANATION}
       </p>
 
       {/* Deux compteurs par ligne sur téléphone : la prochaine étape arrive plus vite à l'écran. */}
       <dl className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Stat value={`${totals.mastered} / ${totals.questions}`} label={totals.mastered > 1 ? 'questions acquises' : 'question acquise'} />
-        <Stat value={String(totals.seen)} label={totals.seen > 1 ? 'questions déjà travaillées' : 'question déjà travaillée'} />
+        <Stat value={`${totals.known} / ${totals.questions}`} label={totals.known > 1 ? 'questions réussies' : 'question réussie'} />
+        <Stat value={String(totals.mastered)} label={totals.mastered > 1 ? 'questions retenues' : 'question retenue'} />
         <Stat
           value={String(totals.toReview)}
           label={totals.toReview > 1 ? 'questions à revoir maintenant' : 'question à revoir maintenant'}
@@ -93,32 +94,13 @@ function Content({ progress }: { progress: Progress }) {
           <h2 id="conseil" className="text-[1.375rem]">
             Prochaine étape
           </h2>
-          <p className="mt-1">
-            {!started
-              ? 'Commencez par un thème : chaque réponse est corrigée et expliquée.'
-              : recommendation.kind === 'review'
-                ? `${plural(recommendation.count, 'question')} à revoir : c’est le meilleur moment pour les retenir.`
-                : recommendation.kind === 'topic'
-                  ? `Continuez avec le thème « ${recommendation.title} », le moins acquis pour l’instant.`
-                  : 'Tout est acquis : passez un examen blanc pour vous mettre en conditions réelles.'}
-          </p>
+          <p className="mt-1">{step.text}</p>
           {progress.nextReviewAt && recommendation.kind !== 'review' && (
             <p className="mt-1 text-petit text-encre-doux">Prochaines révisions : {dayFormat.format(new Date(progress.nextReviewAt))}.</p>
           )}
         </div>
-        <Link
-          href={
-            !started
-              ? '/entrainement'
-              : recommendation.kind === 'review'
-                ? `/entrainement/${path.slug}/revisions`
-                : recommendation.kind === 'topic'
-                  ? `/entrainement/${path.slug}/${recommendation.slug}`
-                  : `/examen-blanc?parcours=${path.slug}`
-          }
-          className={buttonClasses('primary', 'flex-none')}
-        >
-          {!started ? 'Commencer' : recommendation.kind === 'review' ? 'Faire mes révisions' : recommendation.kind === 'topic' ? 'Continuer' : 'Passer un examen blanc'}
+        <Link href={step.href} className={buttonClasses('primary', 'flex-none')}>
+          {step.label}
           <ArrowRightIcon />
         </Link>
       </section>
@@ -127,6 +109,7 @@ function Content({ progress }: { progress: Progress }) {
         <h2 id="themes" className="text-[1.5rem]">
           Par thème
         </h2>
+        <MasteryLegend className="mt-2" />
         <ul className="mt-4 grid gap-3">
           {progress.topics.map((topic) => (
             <li key={topic.slug} className="grid gap-2 rounded-xl border border-ligne bg-white px-5 py-4">
@@ -135,11 +118,11 @@ function Content({ progress }: { progress: Progress }) {
                   {topic.title}
                 </Link>
                 <span className="text-petit text-encre-doux">
-                  <strong className="text-encre tabular-nums">{topic.mastered}</strong> acquises sur {topic.total}
-                  {topic.accuracy !== null && ` · ${Math.round(topic.accuracy * 100)} % de bonnes réponses`}
+                  <strong className="text-encre tabular-nums">{topic.known}</strong> réussies · {topic.mastered} retenues · {topic.total - topic.seen} pas
+                  encore vues
                 </span>
               </div>
-              <MasteryBar total={topic.total} seen={topic.seen} mastered={topic.mastered} label={`Maîtrise du thème ${topic.title}`} />
+              <MasteryBar total={topic.total} seen={topic.seen} known={topic.known} mastered={topic.mastered} label={`Questions réussies, ${topic.title}`} />
               {topic.toReview > 0 && <p className="text-petit font-bold text-ocre-700">{plural(topic.toReview, 'question')} à revoir</p>}
             </li>
           ))}
@@ -159,7 +142,10 @@ function Content({ progress }: { progress: Progress }) {
           </p>
         ) : (
           <>
-            {progress.exams.length >= 2 && <ScoreHistory exams={progress.exams} />}
+            {/* Le graphique compare au seuil : seulement les examens passés comme le jour de l'examen (décision n° 34). */}
+            {progress.exams.filter((exam) => exam.mode !== 'custom').length >= 2 && (
+              <ScoreHistory exams={progress.exams.filter((exam) => exam.mode !== 'custom')} />
+            )}
             <ul className="mt-4 grid gap-2">
               {progress.exams.map((exam) => (
                 <li key={exam.id}>
@@ -172,11 +158,17 @@ function Content({ progress }: { progress: Progress }) {
                       <strong className="tabular-nums">
                         {exam.score} / {exam.total}
                       </strong>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${exam.thresholdReached ? 'bg-sapin-50 text-sapin-700' : 'bg-ocre-100 text-ocre-700'}`}
-                      >
-                        {exam.thresholdReached ? 'Seuil atteint' : 'Seuil pas encore atteint'}
-                      </span>
+                      {exam.mode === 'custom' ? (
+                        <span className="rounded-full border border-ligne bg-papier px-2.5 py-0.5 text-petit font-bold text-encre-doux">
+                          {CUSTOM_MODE_LABEL}
+                        </span>
+                      ) : (
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-petit font-bold ${exam.thresholdReached ? 'bg-sapin-50 text-sapin-700' : 'bg-ocre-100 text-ocre-700'}`}
+                        >
+                          {exam.thresholdReached ? 'Seuil atteint' : 'Seuil pas encore atteint'}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 </li>

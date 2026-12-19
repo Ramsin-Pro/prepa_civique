@@ -24,20 +24,26 @@ export function OrganizationDashboard({ initial }: { initial: OrganizationSpace 
   const [space, setSpace] = useState(initial);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  // Action en cours (nouveau lien, retrait d'une personne) : les boutons attendent sa fin, rien ne part deux fois.
+  const [acting, setActing] = useState(false);
 
   async function refresh() {
     setSpace(await send<OrganizationSpace>('GET', '/api/organizations/mine'));
   }
 
   async function act(action: () => Promise<unknown>, success: string) {
+    if (acting) return;
+    setActing(true);
     setNotice(null);
     try {
       await action();
-      await refresh();
       setNotice({ tone: 'success', text: success });
     } catch (caught) {
       setNotice({ tone: 'error', text: errorMessage(caught) });
     }
+    // Relu dans tous les cas : après une coupure, l'action a pu aboutir côté serveur sans que la réponse arrive.
+    await refresh().catch(() => undefined);
+    setActing(false);
   }
 
   async function copy() {
@@ -130,6 +136,7 @@ export function OrganizationDashboard({ initial }: { initial: OrganizationSpace 
                 void act(() => send('POST', '/api/organizations/mine/invite-code'), 'Nouveau lien créé : l’ancien ne fonctionne plus.');
               }
             }}
+            disabled={acting}
             className={buttonClasses('quiet', 'min-h-11 text-petit')}
           >
             Le lien a trop circulé ? Créer un nouveau lien
@@ -252,7 +259,8 @@ export function OrganizationDashboard({ initial }: { initial: OrganizationSpace 
                             void act(() => send('DELETE', `/api/organizations/mine/members/${member.id}`), 'La personne est retirée : la place est de nouveau disponible.');
                           }
                         }}
-                        className="font-bold text-brique-700 underline underline-offset-4"
+                        disabled={acting}
+                        className="inline-flex min-h-11 items-center font-bold text-brique-700 underline underline-offset-4 disabled:opacity-60"
                       >
                         Retirer
                       </button>
@@ -317,7 +325,7 @@ function OrganizationDetailsForm({ space, onSaved }: { space: OrganizationSpace;
   }
 
   return (
-    <form onSubmit={save} noValidate className="mt-4 grid gap-4">
+    <form method="post" onSubmit={save} noValidate className="mt-4 grid gap-4">
       <p className="text-petit text-encre-doux">{organizationKindLabel[space.kind] ?? space.kind}</p>
       {error && <FormAlert>{error}</FormAlert>}
       <div className="grid gap-4 sm:grid-cols-2">

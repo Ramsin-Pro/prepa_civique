@@ -1,15 +1,19 @@
 url: http://localhost:3001/entrainement
 name: Entraînement par thème avec correction
 ---
-- launchApp
+# Nouveau visiteur : l'essai sans compte (10 questions) n'est pas entamé par un autre scénario.
+- launchApp:
+    clearState: true
 - assertVisible: "Entraînez-vous à votre rythme"
 # Les thèmes viennent après les modes de révision : ils peuvent être sous la ligne de flottaison
 - scrollUntilVisible:
     element: "Principes et valeurs de la République"
     direction: DOWN
 - tapOn: "Principes et valeurs de la République"
-# Repère toujours visible en haut de la question, quelle que soit sa longueur
-- assertVisible: "Ajouter aux favoris"
+# En-tête compact de la série et outils de lecture toujours visibles en haut de la question
+- assertVisible: "Quitter.*"
+- assertVisible: "Écouter"
+- assertVisible: "Garder.*"
 - scrollUntilVisible:
     element:
       id: "proposition-1"
@@ -20,11 +24,18 @@ name: Entraînement par thème avec correction
     element: "Valider ma réponse"
     direction: DOWN
 - tapOn: "Valider ma réponse"
+# Bandeau court (« Bonne réponse » ou « Pas encore. »), puis « Pourquoi ? » et le rappel de révision
 - scrollUntilVisible:
-    element: "(Bonne réponse|Ce n’est pas la bonne réponse)"
+    element: "(Bonne réponse|Pas encore.)"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Pourquoi ?"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "(Vous la reverrez.*|Cette question reviendra bientôt.*)"
     direction: DOWN
 - scrollUntilVisible:
     element: "Question suivante"
     direction: DOWN
 - tapOn: "Question suivante"
-- assertVisible: "Ajouter aux favoris"
+- assertVisible: "Garder.*"

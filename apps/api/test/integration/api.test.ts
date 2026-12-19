@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { prisma } from '../../src/db.js';
 import { answerToken } from '../../src/questions/answer-ids.js';
+import { createUser, deleteUsers, loginAs } from './helpers.js';
 
 // Tests de bout en bout de l'API sur une vraie base PostgreSQL (DATABASE_URL du .env).
 // Ils créent un parcours de test isolé, puis le suppriment.
@@ -17,6 +18,14 @@ let pathId: number;
 let topicId: number;
 const questionIds: number[] = [];
 const correctAnswerIds = new Map<number, number>();
+const created: string[] = [];
+
+/** Commencer un examen blanc demande un compte : chaque test d'examen a le sien (un examen gratuit chacun). */
+async function newLearner() {
+  const user = await createUser();
+  created.push(user.id);
+  return loginAs(app, user.email);
+}
 
 beforeAll(async () => {
   const path = await prisma.path.create({
@@ -52,6 +61,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await deleteUsers(created);
   await prisma.examAttempt.deleteMany({ where: { template: { pathId } } });
   await prisma.examTemplate.deleteMany({ where: { pathId } });
   await prisma.question.deleteMany({ where: { id: { in: questionIds } } });
@@ -166,11 +176,10 @@ describe('apprentissage', () => {
 
 describe('examen blanc', () => {
   it('se déroule de bout en bout, avec un score calculé par le serveur', async () => {
-    const agent = request.agent(app);
+    const agent = await newLearner();
 
     const start = await agent.post('/api/exams').send({ path: pathSlug });
     expect(start.status).toBe(201);
-    expect(start.headers['set-cookie']?.[0]).toMatch(/^visiteur=.*HttpOnly/);
     expect(start.body.questions).toHaveLength(4);
     expect(start.body.result).toBeNull();
     // Aucune correction avant la fin de l'examen (§5)
@@ -233,15 +242,36 @@ describe('examen blanc', () => {
     expect(res.body).toMatchObject({ questionCount: 4, durationSeconds: 600, passThreshold: 3, available: true });
   });
 
+  it('demande un compte pour commencer, sans compte : la présentation et la liste restent lisibles', async () => {
+    const visitor = request.agent(app);
+    const template = await visitor.get('/api/exams/template').query({ path: pathSlug });
+    expect(template.status).toBe(200);
+    expect(template.body.access).toMatchObject({ premium: false, accountRequired: true, freeExams: expect.any(Number) });
+
+    const start = await visitor.post('/api/exams').send({ path: pathSlug });
+    expect(start.status).toBe(403);
+    expect(start.body.error.code).toBe('account_required');
+    // Refusé avant de commencer : aucune tentative ni cookie créés.
+    expect(start.headers['set-cookie']).toBeUndefined();
+    expect((await visitor.get('/api/exams').query({ path: pathSlug })).body).toEqual({ active: null, finished: [] });
+
+    const learner = await newLearner();
+    expect((await learner.get('/api/exams/template').query({ path: pathSlug })).body.access).toMatchObject({ accountRequired: false });
+  });
+
   it('n’est visible que par son auteur', async () => {
-    const start = await request.agent(app).post('/api/exams').send({ path: pathSlug });
+    const start = await (await newLearner()).post('/api/exams').send({ path: pathSlug });
+    expect(start.status).toBe(201);
+    // Sans session, l'examen d'un compte répond 401 (session expirée : le site propose de se reconnecter), sans rien montrer.
     const stranger = await request(app).get(`/api/exams/${start.body.id}`).set('Cookie', 'visiteur=' + 'x'.repeat(43));
-    expect(stranger.status).toBe(404);
+    expect(stranger.status).toBe(401);
+    expect(stranger.body.error.code).toBe('unauthenticated');
+    expect((await (await newLearner()).get(`/api/exams/${start.body.id}`)).status).toBe(404);
   });
 
   it('refuse de démarrer quand il manque des questions', async () => {
     await prisma.examTemplate.updateMany({ where: { pathId }, data: { knowledgeCount: 10 } });
-    const res = await request(app).post('/api/exams').send({ path: pathSlug });
+    const res = await (await newLearner()).post('/api/exams').send({ path: pathSlug });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('not_enough_questions');
   });

@@ -62,14 +62,14 @@ export function AdminNav({ role, email }: { role: Role; email: string }) {
       <p className="mt-1 truncate text-encre-doux" title={email}>
         {email}
       </p>
-      <p className="mt-1 inline-flex rounded-md bg-sapin-50 px-2 py-0.5 text-xs font-bold text-sapin-700">{ROLE_LABELS[role]}</p>
+      <p className="mt-1 inline-flex rounded-md bg-sapin-50 px-2 py-0.5 text-petit font-bold text-sapin-700">{ROLE_LABELS[role]}</p>
       <div className="mt-5 flex gap-6 overflow-x-auto pb-2 lg:block lg:overflow-visible">
         {GROUPS.map((group) => {
           const items = group.items.filter((item) => !item.roles || item.roles.includes(role));
           if (items.length === 0) return null;
           return (
             <div key={group.title} className="flex-none lg:mb-5">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-encre-doux">{group.title}</p>
+              <p className="text-petit font-bold uppercase tracking-[0.08em] text-encre-doux">{group.title}</p>
               <ul className="mt-1.5 flex gap-1 lg:block">
                 {items.map((item) => (
                   <li key={item.href}>

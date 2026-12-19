@@ -134,8 +134,12 @@ export function scoreExam(items: readonly ScoredItem[], passThreshold: number): 
   return { score, total: items.length, passThreshold, thresholdReached: score >= passThreshold, byTopic: [...byTopic.values()] };
 }
 
-/** Marge accordée à une réponse envoyée juste avant la fin du temps (latence réseau). */
-export const ANSWER_GRACE_MS = 5_000;
+/**
+ * Marge accordée à une réponse donnée juste avant la fin du temps, puis envoyée après une latence ou une courte coupure
+ * de connexion (le site renvoie la réponse dès le retour du réseau). Pendant cette marge, aucune correction des
+ * questions de l'examen n'est visible ailleurs (openAttemptWhere, questions/exam-attempts.ts).
+ */
+export const ANSWER_GRACE_MS = 20_000;
 
 export function canStillAnswer(expiresAt: Date, now: Date): boolean {
   return now.getTime() <= expiresAt.getTime() + ANSWER_GRACE_MS;

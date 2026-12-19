@@ -21,6 +21,11 @@ const transport = host
       requireTLS: tlsRequired,
       tls: tlsRequired ? { minVersion: 'TLSv1.2' } : undefined,
       auth: config.mail.user ? { user: config.mail.user, pass: config.mail.password ?? '' } : undefined,
+      // Délais courts : par défaut, un serveur muet ferait attendre jusqu'à 10 minutes une requête qui envoie un email
+      // (confirmation de paiement, notification de Stripe…). Comme pour Resend et Brevo, l'échec est seulement journalisé.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     })
   : null;
 

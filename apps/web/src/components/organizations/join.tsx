@@ -36,6 +36,7 @@ export function JoinOrganization({
   }, [code, info.alreadyMember, info.seatsAvailable]);
 
   async function join() {
+    if (sending) return;
     setSending(true);
     setError(null);
     try {
@@ -126,7 +127,7 @@ export function PendingInvitation() {
       <p className="font-bold">Une structure vous a offert une place.</p>
       <p className="mt-1">Votre compte est prêt : il ne reste plus qu’à activer votre accès Premium.</p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <a href={`/rejoindre/${code}`} className={buttonClasses('primary', 'min-h-11 text-petit')}>
+        <a href={`/rejoindre/${encodeURIComponent(code)}`} className={buttonClasses('primary', 'min-h-11 text-petit')}>
           Activer ma place
         </a>
         <button

@@ -1,8 +1,9 @@
 import type { Request, RequestHandler } from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { config } from '../config.js';
 import type { Role } from '../generated/prisma/client.js';
 import { HttpError } from '../http/errors.js';
+import { limiter } from '../http/rate-limit.js';
 
 export type Auth = NonNullable<Request['auth']>;
 
@@ -59,11 +60,9 @@ export const accountKey = (req: Request) => (req.auth ? `user:${req.auth.userId}
 
 /** 5 erreurs par compte et par quart d'heure ; les essais réussis ne comptent pas. Désactivée pendant les tests. */
 const accountLimiter = () =>
-  rateLimit({
+  limiter({
     windowMs: 15 * 60 * 1000,
     limit: 5,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
     skip: () => config.env === 'test',
     skipSuccessfulRequests: true,
     keyGenerator: accountKey,
@@ -75,3 +74,15 @@ export const mfaLimiter = accountLimiter();
 
 /** Routes qui vérifient le mot de passe actuel : une session volée ne doit pas permettre de le deviner. */
 export const currentPasswordLimiter = accountLimiter();
+
+/**
+ * Création de commandes (pass, pack) : 20 par compte et par heure, réussies comprises. Chaque commande ouvre une session
+ * de paiement chez Stripe : sans limite, un compte pourrait en créer des milliers. Désactivée pendant les tests.
+ */
+export const checkoutLimiter = limiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  skip: () => config.env === 'test',
+  keyGenerator: accountKey,
+  message: tooManyAttempts,
+});

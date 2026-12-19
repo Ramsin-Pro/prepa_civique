@@ -125,7 +125,8 @@ describe('date d’examen et rappels', () => {
 
     await runNotifications();
     const reminder = outbox.findLast((mail) => mail.to === user.email);
-    expect(reminder?.subject).toMatch(/à revoir/);
+    expect(reminder?.subject).toMatch(/questions de la semaine/);
+    expect(reminder?.text).toMatch(/à revoir/);
     expect(reminder?.text).toContain('/rappels/desinscription?jeton=');
     expect(outbox.some((mail) => mail.to === silent.email)).toBe(false);
 

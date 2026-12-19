@@ -3,20 +3,22 @@ import { hashPassword, randomToken } from '../auth/crypto.js';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
 import { addLicense } from '../organizations/service.js';
-import { answersForInsert, loadContent, normalizeStatement, sourceKey } from './content.js';
+import { loadContent, normalizeStatement, sourceKey } from './content.js';
 import { examTemplates, pathContents, paths, plans, topics } from './data.js';
 import { loadPages, loadSheets } from './editorial.js';
+import { seedTarget } from './guard.js';
+import { EDITABLE_STATUSES, importQuestion, importSheet } from './import.js';
 
 // Charge les données de référence et les contenus de apps/api/content. Relançable sans risque :
-// tout est mis à jour par clé, et ce que l'équipe a validé ou modifié dans le back-office n'est jamais réécrit.
+// tout est mis à jour par clé, et ce que l'équipe a validé ou modifié dans le back-office n'est jamais réécrit
+// (règle appliquée question par question et fiche par fiche dans import.ts).
 // Refusé en production sauf demande explicite.
 
-const DRAFT_AUTHOR = 'Brouillon rédigé avec assistance, à valider par l’équipe éditoriale';
-const EDITABLE_STATUSES = new Set(['DRAFT', 'IN_REVIEW']);
-
 async function main() {
-  if (process.env.NODE_ENV === 'production' && !process.argv.includes('--allow-production')) {
-    console.error('Refusé : NODE_ENV=production. Ajoutez --allow-production pour charger les données.');
+  // Base de production (NODE_ENV=production, ou base distante) : --allow-production obligatoire, jamais de démonstration.
+  const target = seedTarget({ nodeEnv: process.env.NODE_ENV, databaseUrl: config.databaseUrl, argv: process.argv });
+  if (!target.allowed) {
+    console.error(target.reason);
     process.exitCode = 1;
     return;
   }
@@ -60,6 +62,7 @@ async function main() {
   const problems: string[] = [];
   const loadedPaths: { code: string; pathId: number; statements: string[] }[] = [];
   let protectedCount = 0;
+  let placesCompleted = 0;
 
   for (const entry of pathContents) {
     if (!existsSync(new URL(`../../content/${entry.dir}/enonces-officiels.json`, import.meta.url))) continue;
@@ -87,78 +90,19 @@ async function main() {
       }
 
       // Une question validée, publiée ou retouchée dans le back-office n'est jamais réécrite par le fichier.
-      const existing = await prisma.question.findUnique({
-        where: { reference: question.reference },
-        select: { id: true, status: true, lastEditedById: true },
-      });
-      if (existing && (!EDITABLE_STATUSES.has(existing.status) || existing.lastEditedById !== null)) {
-        protectedCount++;
-        await prisma.questionPath.upsert({
-          where: { questionId_pathId: { questionId: existing.id, pathId } },
-          create: { questionId: existing.id, pathId },
-          update: {},
-        });
-        if (question.type === 'ORIGINAL_SITUATION') situationIds.push(existing.id);
-        else questionIdsByStatement.set(normalizeStatement(question.statement), existing.id);
-        continue;
-      }
-
-      const fields = {
-        type: question.type,
-        status: 'IN_REVIEW' as const,
-        statement: question.statement,
-        explanation: question.explanation,
-        difficulty: question.difficulty,
-        notion: question.notion ?? null,
+      const { id, outcome } = await importQuestion(question, {
+        pathId,
         topicId: topicIds.get(question.topic)!,
-        statementSourceId: question.type === 'OFFICIAL_KNOWLEDGE' ? officialSource.id : null,
+        officialSourceId: officialSource.id,
         answerSourceId,
-        author: DRAFT_AUTHOR,
-        draftConfidence: question.confidence,
-        reviewNote: question.reviewNote ?? null,
-        verifiedAt: null,
-      };
-
-      const id = await prisma.$transaction(async (tx) => {
-        const { id } = await tx.question.upsert({
-          where: { reference: question.reference },
-          create: { reference: question.reference, ...fields },
-          update: fields,
-          select: { id: true },
-        });
-        // Les réponses d'un brouillon sont remplacées, sauf si une tentative d'examen les référence encore.
-        // Elles sont enregistrées dans un ordre mélangé : la bonne réponse, la première du fichier, n'a ni la
-        // première position ni le plus petit numéro.
-        const answers = answersForInsert(question.answers);
-        const inUse = await tx.examAttemptQuestion.count({ where: { questionId: id } });
-        if (inUse > 0) {
-          // Les lignes gardent leur numéro, et chacune garde son texte s'il est toujours dans le fichier :
-          // les réponses déjà données aux examens gardent leur sens. Les textes nouveaux prennent les lignes restantes.
-          const rows = await tx.answer.findMany({ where: { questionId: id }, orderBy: { position: 'asc' }, select: { id: true, text: true } });
-          const kept = new Map<number, (typeof answers)[number]>();
-          for (const row of rows) {
-            const index = answers.findIndex((answer) => answer.text === row.text);
-            if (index >= 0) kept.set(row.id, answers.splice(index, 1)[0]!);
-          }
-          for (const row of rows) {
-            await tx.answer.update({ where: { id: row.id }, data: kept.get(row.id) ?? answers.shift() ?? { text: '', isCorrect: false } });
-          }
-        } else {
-          await tx.answer.deleteMany({ where: { questionId: id } });
-          await tx.answer.createMany({
-            data: answers.map((answer, index) => ({ questionId: id, ...answer, position: index + 1 })),
-          });
-        }
-        await tx.questionPath.upsert({
-          where: { questionId_pathId: { questionId: id, pathId } },
-          create: { questionId: id, pathId },
-          update: {},
-        });
-        return id;
       });
       if (question.type === 'ORIGINAL_SITUATION') situationIds.push(id);
       else questionIdsByStatement.set(normalizeStatement(question.statement), id);
-      if (existing) updated++;
+      if (outcome === 'protected') protectedCount++;
+      else if (outcome === 'completed') {
+        protectedCount++;
+        placesCompleted++;
+      } else if (outcome === 'updated') updated++;
       else created++;
     }
 
@@ -222,24 +166,12 @@ async function main() {
   const sheetDrafts = loadSheets(new Set(topicIds.keys()));
   let sheetsImported = 0;
   let sheetsProtected = 0;
-  for (const { topic, confidence, reviewNote, ...sheet } of sheetDrafts.sheets) {
-    const existing = await prisma.revisionSheet.findUnique({ where: { slug: sheet.slug }, select: { id: true, status: true } });
-    const editedInBackOffice =
-      existing && (await prisma.auditLog.count({ where: { entity: 'sheet', entityId: String(existing.id), action: 'sheet.edit' } })) > 0;
-    if (existing && (!EDITABLE_STATUSES.has(existing.status) || editedInBackOffice)) {
-      sheetsProtected++;
-      continue;
-    }
-    const data = {
-      ...sheet,
-      notion: sheet.notion ?? null,
-      topicId: topicIds.get(topic)!,
-      status: 'IN_REVIEW' as const,
-      draftConfidence: confidence,
-      reviewNote: reviewNote ?? null,
-    };
-    await prisma.revisionSheet.upsert({ where: { slug: sheet.slug }, create: data, update: data });
-    sheetsImported++;
+  const sheetsCompleted: string[] = [];
+  for (const sheet of sheetDrafts.sheets) {
+    const outcome = await importSheet(sheet, topicIds.get(sheet.topic)!);
+    if (outcome === 'protected') sheetsProtected++;
+    else if (outcome === 'completed') sheetsCompleted.push(sheet.slug);
+    else sheetsImported++;
   }
 
   const pageDrafts = loadPages();
@@ -257,17 +189,25 @@ async function main() {
     pagesImported++;
   }
 
-  const devAccounts = await seedDevAccounts();
-  const demoOrganization = await seedDemoOrganization();
+  const devAccounts = target.demoData ? await seedDevAccounts() : null;
+  const demoLearner = target.demoData ? await seedDemoLearner() : null;
+  const demoOrganization = target.demoData ? await seedDemoOrganization() : null;
 
   for (const summary of summaries) console.log(summary);
   console.log(`${glossary.size} mots de lexique dans les fichiers. ${protectedCount} questions validées ou retouchées dans le back-office laissées intactes.`);
+  if (placesCompleted > 0) console.log(`  dont ${placesCompleted} mises en situation validées qui ont reçu leur lieu (il leur manquait).`);
   console.log(
     `Fiches : ${sheetsImported} importées à relire, ${sheetsProtected} validées ou retouchées laissées intactes. ` +
       `Pages : ${pagesImported} importées à relire. Offres : ${plans.length}.`,
   );
+  if (sheetsCompleted.length > 0) {
+    console.log(
+      `  ${sheetsCompleted.length} fiches validées ont reçu « L'essentiel » ou « Retenez » (ils leur manquaient), à relire dans le back-office : ${sheetsCompleted.join(', ')}.`,
+    );
+  }
   for (const problem of [...problems, ...sheetDrafts.problems, ...pageDrafts.problems]) console.warn(`  ! ${problem}`);
   if (devAccounts) console.log(devAccounts);
+  if (demoLearner) console.log(demoLearner);
   if (demoOrganization) console.log(demoOrganization);
 }
 
@@ -335,6 +275,33 @@ async function seedDevAccounts(): Promise<string | null> {
     });
   }
   return `Comptes de développement : ${accounts.map((account) => `${account.email} (${account.role})`).join(', ')}. Mot de passe : DEV_ADMIN_PASSWORD dans le .env.`;
+}
+
+/**
+ * Compte apprenant de démonstration, en développement seulement : confirmé, avec un accès Premium d'un an, pour que les
+ * scénarios Maestro (examen blanc, révision à l'écoute) se rejouent sans buter sur l'offre gratuite. Le mot de passe
+ * vient de DEV_LEARNER_PASSWORD, sinon d'une valeur de développement : ce compte n'existe jamais en production.
+ */
+async function seedDemoLearner(): Promise<string | null> {
+  if (config.production) return null;
+  const email = process.env.DEV_LEARNER_EMAIL || 'apprenant@repere.test';
+  const password = process.env.DEV_LEARNER_PASSWORD || 'apprenant-demo-repere';
+  const existing = await prisma.user.findUnique({ where: { email }, select: { role: true } });
+  if (existing && existing.role !== 'LEARNER') return `Compte apprenant de démonstration non créé : ${email} est un compte de l'équipe.`;
+  const now = new Date();
+  // Le mot de passe est remis à chaque chargement : il suit la variable d'environnement.
+  const passwordHash = await hashPassword(password);
+  const user = await prisma.user.upsert({
+    where: { email },
+    create: { email, passwordHash, role: 'LEARNER', emailVerifiedAt: now, termsAcceptedAt: now, termsVersion: config.termsVersion },
+    update: { passwordHash, status: 'ACTIVE', emailVerifiedAt: now },
+    select: { id: true },
+  });
+  const active = await prisma.entitlement.count({ where: { userId: user.id, revokedAt: null, expiresAt: { gt: now } } });
+  if (active === 0) {
+    await prisma.entitlement.create({ data: { userId: user.id, startsAt: now, expiresAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000) } });
+  }
+  return `Compte apprenant de démonstration : ${email} (Premium). Mot de passe : DEV_LEARNER_PASSWORD, sinon la valeur de développement de seed/index.ts.`;
 }
 
 main()

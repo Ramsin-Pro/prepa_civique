@@ -4,6 +4,7 @@ import { AuthCard, FormAlert } from '@/components/form';
 import { JoinOrganization } from '@/components/organizations/join';
 import { ApiError, apiGet, getMe } from '@/lib/api';
 import { organizationKindLabel } from '@/lib/labels';
+import { INVITATION_CODE } from '@/lib/navigation';
 import type { JoinInfo } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Rejoindre ma structure', robots: { index: false } };
@@ -13,10 +14,13 @@ export const dynamic = 'force-dynamic';
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   let info: JoinInfo | null = null;
-  try {
-    info = await apiGet<JoinInfo>(`/api/organizations/join/${encodeURIComponent(code)}`, { personal: true });
-  } catch (error) {
-    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  // Un code mal formé (lien tronqué, faute de frappe) n'est même pas demandé à l'API : « lien pas valable ».
+  if (INVITATION_CODE.test(code)) {
+    try {
+      info = await apiGet<JoinInfo>(`/api/organizations/join/${encodeURIComponent(code)}`, { personal: true });
+    } catch (error) {
+      if (!(error instanceof ApiError && (error.status === 404 || error.status === 400))) throw error;
+    }
   }
 
   if (!info) {

@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { OrganizationDashboard } from '@/components/organizations/dashboard';
 import { ApiError, apiGet } from '@/lib/api';
 import type { OrganizationSpace } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata: Metadata = { title: 'Ma structure', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -22,14 +22,7 @@ export default async function OrganizationSpacePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
-      <p className="text-petit">
-        <Link href="/espace" className="text-sapin-700 underline underline-offset-4">
-          ← Mon espace
-        </Link>
-      </p>
-      <div className="mt-4">
-        <Eyebrow>Ma structure</Eyebrow>
-      </div>
+      <Breadcrumbs items={[{ name: 'Mon suivi', href: '/espace' }, { name: 'Ma structure', href: '/espace/structure' }]} structuredData={false} />
       {space ? (
         <>
           <h1 className="mt-2 text-[2.125rem] leading-tight">{space.name}</h1>

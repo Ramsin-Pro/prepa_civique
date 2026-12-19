@@ -7,12 +7,13 @@ name: Mettre une question en favori puis la retravailler
     element: "Système institutionnel et politique"
     direction: DOWN
 - tapOn: "Système institutionnel et politique"
-- assertVisible: "Ajouter aux favoris"
-- tapOn: "Ajouter aux favoris"
-- assertVisible: "Dans mes favoris"
+# Pendant une série, le favori s'appelle « Garder » : un mot court, à côté de « Écouter »
+- assertVisible: "Garder.*"
+- tapOn: "Garder.*"
+- assertVisible: "Gardée.*"
 - openLink: http://localhost:3001/entrainement/carte-de-sejour-pluriannuelle/favoris
 - assertVisible: "Les questions que vous avez mises de côté.*"
-- assertVisible: "Dans mes favoris"
+- assertVisible: "Gardée.*"
 - scrollUntilVisible:
     element: "Valider ma réponse"
     direction: DOWN

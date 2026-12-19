@@ -10,19 +10,24 @@ import { consumeToken, issueToken, revokeTokens } from '../auth/tokens.js';
 import { generateTotpSecret, otpauthUri, totpStep } from '../auth/totp.js';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../http/errors.js';
-import { mergeVisitorProgress } from '../http/learner.js';
+import { attachTrialToAccount } from '../http/learner.js';
+import { limiter } from '../http/rate-limit.js';
+import { allowSend } from '../http/throttle.js';
 import { sendMailInBackground } from '../mail/mailer.js';
 import { alreadyRegisteredMail, changeEmailMail, emailChangedMail, resetPasswordMail, verifyEmailMail } from '../mail/templates.js';
 import { premiumUntil } from '../premium/access.js';
 
 // Comptes (E05) : inscription, confirmation de l'email, connexion, mot de passe oublié.
-// Pour ce public, savoir qu'une adresse a un compte est une information sensible : les réponses
-// ne révèlent jamais si un email est inscrit.
+// Pour ce public, savoir qu'une adresse a un compte est une information sensible : les réponses ne révèlent pas si un
+// email est inscrit. Seule exception, acceptée : l'inscription d'une nouvelle adresse connecte tout de suite (voir /register).
 export const authRouter = Router();
 
 const HOUR_MS = 60 * 60 * 1000;
+// Emails envoyés à une adresse que l'auteur de la requête choisit (voir http/throttle.ts) : au plus 3 par adresse et par
+// heure pour chaque sorte d'email.
+const MAILS_PER_ADDRESS_PER_HOUR = 3;
 const email = z.email('Adresse email invalide.').max(254).transform((value) => value.trim().toLowerCase());
 const password = z
   .string()
@@ -41,11 +46,9 @@ authRouter.use((_req, res, next) => {
 // Le code de double authentification et le mot de passe actuel sont en plus limités par compte (auth/guards.ts).
 const skipInTests = () => config.env === 'test';
 // La lecture du compte (/me), appelée à chaque page, n'est pas limitée ici : seulement les actions.
-const authLimiter = rateLimit({
+const authLimiter = limiter({
   windowMs: 15 * 60 * 1000,
   limit: 60,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
   skip: (req) => skipInTests() || req.method === 'GET',
 });
 const loginLimiter = rateLimit({
@@ -54,7 +57,9 @@ const loginLimiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   skip: skipInTests,
-  keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${String(req.body?.email ?? '').toLowerCase()}`,
+  // Adresse comparée comme la validation la lit (espaces autour retirés, minuscules) : « a@b.fr » et « A@b.fr  » partagent
+  // le même compteur.
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip ?? '')}:${String(req.body?.email ?? '').trim().toLowerCase()}`,
   message: tooManyAttempts,
 });
 authRouter.use(authLimiter);
@@ -68,40 +73,106 @@ const registerBody = z.object({
   channel: z.string().max(50).optional(),
 });
 
+/**
+ * Inscription allégée (décision n° 31). Une nouvelle adresse est connectée tout de suite : session ouverte comme à la
+ * connexion (rotation du jeton), progression de l'essai rattachée au compte. L'adresse reste à confirmer : l'email de
+ * confirmation part, et l'achat comme l'activation d'une place de structure restent refusés tant qu'elle ne l'est pas.
+ *
+ * Adresse déjà inscrite : réponse générique (202), email « vous avez déjà un compte », aucune session. Il reste donc une
+ * différence observable (201 et connecté pour une nouvelle adresse, 202 et « Vérifiez votre boîte mail » sinon) : elle est
+ * acceptée par le porteur du projet, contre les sept écrans qu'il fallait pour reprendre sa série. Personne n'est
+ * connecté au compte de quelqu'un d'autre : la session ne s'ouvre que pour le compte qui vient d'être créé, avec le mot de
+ * passe que l'on vient de choisir, et la confirmation de l'email ne connecte toujours pas (décision n° 27).
+ */
 authRouter.post('/register', async (req, res) => {
   const body = registerBody.parse(req.body);
+  /** Adresse déjà inscrite : email « vous avez déjà un compte » (limité par adresse), aucune session. */
+  const alreadyRegistered = () => {
+    if (allowSend(`deja-inscrit:${body.email}`, MAILS_PER_ADDRESS_PER_HOUR, HOUR_MS)) sendMailInBackground(alreadyRegisteredMail(body.email));
+    res.status(202).json(accepted);
+  };
   const existing = await prisma.user.findUnique({ where: { email: body.email }, select: { id: true } });
   if (existing) {
-    // Même travail qu'une inscription (empreinte du mot de passe) et email envoyé sans l'attendre :
-    // la durée de la réponse ne révèle pas que l'adresse a déjà un compte.
+    // Même travail qu'une inscription (empreinte du mot de passe) et email envoyé sans l'attendre.
     await hashPassword(body.password);
-    sendMailInBackground(alreadyRegisteredMail(body.email));
-    res.status(202).json(accepted);
+    alreadyRegistered();
     return;
   }
 
   const path = body.pathSlug ? await prisma.path.findUnique({ where: { slug: body.pathSlug }, select: { id: true } }) : null;
   const now = new Date();
-  const user = await prisma.user.create({
-    data: {
-      email: body.email,
-      passwordHash: await hashPassword(body.password),
-      termsAcceptedAt: now,
-      termsVersion: config.termsVersion,
-      marketingConsentAt: body.marketingConsent ? now : null,
-      pathId: path?.id ?? null,
-      acquisitionChannel: normalizeChannel(body.channel),
-    },
-  });
+  let user;
+  try {
+    // Toujours un compte d'apprenant : les rôles de l'équipe ne se donnent que depuis le back-office, à une adresse confirmée.
+    user = await prisma.user.create({
+      data: {
+        email: body.email,
+        passwordHash: await hashPassword(body.password),
+        role: 'LEARNER',
+        termsAcceptedAt: now,
+        termsVersion: config.termsVersion,
+        marketingConsentAt: body.marketingConsent ? now : null,
+        pathId: path?.id ?? null,
+        acquisitionChannel: normalizeChannel(body.channel),
+      },
+    });
+  } catch (error) {
+    // Deux inscriptions simultanées de la même adresse (double clic) : la seconde est traitée comme une adresse inscrite.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      alreadyRegistered();
+      return;
+    }
+    throw error;
+  }
   sendMailInBackground(verifyEmailMail(user.email, await issueToken(user.id, 'VERIFY_EMAIL', 48 * HOUR_MS)));
   await track('signup', { learnerKey: `user:${user.id}`, channel: body.channel });
-  res.status(202).json(accepted);
+
+  if (req.auth) await endSession(req, res);
+  await startSession(res, user.id, false);
+  // La progression de l'essai passe au compte, et reste comptée sur ce navigateur après la déconnexion (P2-7).
+  await attachTrialToAccount(req, res, user.id);
+  res.status(201).json({ status: 'signed_in', emailVerified: false });
 });
 
+// Renvoi du lien de confirmation : une minute au moins entre deux emails, et 5 par jour, inscription comprise. Compté
+// en base (les liens émis), et non par adresse IP : une salle d'association partage souvent la même connexion.
+const RESEND_GAP_MS = 60 * 1000;
+const RESEND_PER_DAY = 5;
+
+async function verifyEmailQuota(userId: string): Promise<'ok' | 'too_soon' | 'daily_limit'> {
+  const since = new Date(Date.now() - 24 * HOUR_MS);
+  const recent = await prisma.emailToken.findMany({
+    where: { userId, purpose: 'VERIFY_EMAIL', createdAt: { gt: since } },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  });
+  if (recent.length >= RESEND_PER_DAY) return 'daily_limit';
+  if (recent[0] && Date.now() - recent[0].createdAt.getTime() < RESEND_GAP_MS) return 'too_soon';
+  return 'ok';
+}
+
+/**
+ * Renvoi du lien de confirmation. Depuis le bandeau du site, la personne connectée demande pour sa propre adresse : elle
+ * apprend alors pourquoi rien ne part (429). Pour toute autre demande, la réponse reste générique : elle ne révèle ni si
+ * l'adresse est inscrite, ni si la limite est atteinte.
+ */
 authRouter.post('/resend-verification', async (req, res) => {
   const { email: address } = z.object({ email }).parse(req.body);
   const user = await prisma.user.findUnique({ where: { email: address }, select: { id: true, email: true, emailVerifiedAt: true } });
-  if (user && !user.emailVerifiedAt) sendMailInBackground(verifyEmailMail(user.email, await issueToken(user.id, 'VERIFY_EMAIL', 48 * HOUR_MS)));
+  if (user && !user.emailVerifiedAt) {
+    const quota = await verifyEmailQuota(user.id);
+    if (quota === 'ok') {
+      sendMailInBackground(verifyEmailMail(user.email, await issueToken(user.id, 'VERIFY_EMAIL', 48 * HOUR_MS)));
+    } else if (req.auth?.userId === user.id) {
+      throw new HttpError(
+        429,
+        'too_many_attempts',
+        quota === 'too_soon'
+          ? 'Un email vient de partir. Attendez une minute avant d’en demander un autre.'
+          : 'Vous avez demandé plusieurs emails aujourd’hui. Regardez dans les courriers indésirables, ou réessayez demain.',
+      );
+    }
+  }
   res.status(202).json(accepted);
 });
 
@@ -110,8 +181,10 @@ const linkToken = z.string().min(20, 'Ce lien n’est plus valable. Demandez-en 
 const tokenBody = z.object({ token: linkToken });
 
 /**
- * Confirmation de l'email (inscription ou changement d'adresse). Elle n'ouvre jamais de session : quelqu'un a pu
- * s'inscrire avec l'adresse d'une autre personne et un mot de passe qu'il connaît. La personne se connecte ensuite.
+ * Confirmation de l'email (inscription ou changement d'adresse). Elle n'ouvre jamais de session (décision n° 27) :
+ * quelqu'un a pu s'inscrire avec l'adresse d'une autre personne et un mot de passe qu'il connaît. Sur le navigateur
+ * déjà connecté à ce compte (inscription allégée, décision n° 31), elle marque seulement l'adresse comme confirmée ;
+ * `signedIn` dit au site s'il peut proposer de reprendre, ou s'il faut se connecter.
  */
 authRouter.post('/verify-email', async (req, res) => {
   const { token } = tokenBody.parse(req.body);
@@ -121,19 +194,26 @@ authRouter.post('/verify-email', async (req, res) => {
 
   if (purpose === 'CHANGE_EMAIL') {
     const newEmail = used.newEmail!;
+    const emailTaken = () => new HttpError(409, 'email_taken', 'Cette adresse ne peut pas être utilisée.');
     const taken = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
-    if (taken) throw new HttpError(409, 'email_taken', 'Cette adresse ne peut pas être utilisée.');
+    if (taken) throw emailTaken();
     const { email: previous } = await prisma.user.findUniqueOrThrow({ where: { id: used.userId }, select: { email: true } });
-    await prisma.user.update({ where: { id: used.userId }, data: { email: newEmail, emailVerifiedAt: new Date() } });
+    // L'adresse a pu être prise entre-temps (inscription au même instant) : même refus.
+    await prisma.user.update({ where: { id: used.userId }, data: { email: newEmail, emailVerifiedAt: new Date() } }).catch((error: unknown) => {
+      throw error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' ? emailTaken() : error;
+    });
     // Les autres appareils sont déconnectés (ce navigateur reste connecté s'il s'agit de la même personne) et les liens
     // encore envoyés à l'ancienne adresse ne servent plus. L'ancienne adresse est prévenue, au cas où ce ne serait pas elle.
     await endOtherSessions(used.userId, req.auth?.userId === used.userId ? req.auth.sessionId : undefined);
     await revokeTokens(used.userId, ['CHANGE_EMAIL', 'RESET_PASSWORD']);
     sendMailInBackground(emailChangedMail(previous));
   } else {
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: used.userId }, select: { emailVerifiedAt: true } });
     await prisma.user.update({ where: { id: used.userId }, data: { emailVerifiedAt: new Date() } });
+    // Entonnoir du compte (P1-5) : compté quand l'adresse passe à confirmée, pas pour un second lien ouvert ensuite.
+    if (!before.emailVerifiedAt) await track('email_confirmed', { learnerKey: `user:${used.userId}` });
   }
-  res.json({ ok: true });
+  res.json({ ok: true, signedIn: req.auth?.userId === used.userId });
 });
 
 const loginBody = z.object({ email, password: z.string().min(1).max(128) });
@@ -145,11 +225,13 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   const valid = user ? await verifyPassword(given, user.passwordHash) : await verifyPassword(given, DUMMY_HASH).then(() => false);
   if (!user || !valid) throw new HttpError(401, 'invalid_credentials', 'Email ou mot de passe incorrect.');
   if (user.status !== 'ACTIVE') throw new HttpError(403, 'account_disabled', 'Ce compte est désactivé. Contactez le support.');
-  if (!user.emailVerifiedAt) throw new HttpError(403, 'email_not_verified', 'Confirmez d’abord votre adresse email : nous vous avons envoyé un lien.');
+  // Un compte à l'adresse non confirmée se connecte (décision n° 31) : le site affiche le bandeau de confirmation, et
+  // l'achat reste refusé. Les comptes de l'équipe ont tous une adresse confirmée (rôle donné depuis le back-office).
 
   if (req.auth) await endSession(req, res);
   await startSession(res, user.id, false);
-  await mergeVisitorProgress(req, user.id);
+  // La progression de l'essai passe au compte, et reste comptée sur ce navigateur après la déconnexion (P2-7).
+  await attachTrialToAccount(req, res, user.id);
 
   const isStaff = STAFF_ROLES.includes(user.role);
   res.json({
@@ -273,7 +355,9 @@ authRouter.get('/me', async (req, res) => {
 authRouter.post('/forgot-password', async (req, res) => {
   const { email: address } = z.object({ email }).parse(req.body);
   const user = await prisma.user.findUnique({ where: { email: address }, select: { id: true, email: true, status: true } });
-  if (user && user.status === 'ACTIVE') sendMailInBackground(resetPasswordMail(user.email, await issueToken(user.id, 'RESET_PASSWORD', HOUR_MS)));
+  if (user && user.status === 'ACTIVE' && allowSend(`mot-de-passe:${user.id}`, MAILS_PER_ADDRESS_PER_HOUR, HOUR_MS)) {
+    sendMailInBackground(resetPasswordMail(user.email, await issueToken(user.id, 'RESET_PASSWORD', HOUR_MS)));
+  }
   res.status(202).json(accepted);
 });
 
@@ -295,10 +379,16 @@ authRouter.post('/change-email', currentPasswordLimiter, async (req, res) => {
   const { newEmail, password: given } = changeEmailBody.parse(req.body);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: auth.userId }, select: { passwordHash: true } });
   if (!(await verifyPassword(given, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Mot de passe incorrect.');
+  // Au plus 3 demandes par heure et par compte : sinon un compte suffirait à envoyer des emails à n'importe quelle adresse.
+  // Au-delà, rien ne change (le lien de la demande précédente reste valable) et la réponse est la même.
+  if (!allowSend(`changement-adresse:${auth.userId}`, MAILS_PER_ADDRESS_PER_HOUR, HOUR_MS)) {
+    res.status(202).json(accepted);
+    return;
+  }
   // Une seule demande à la fois : le lien d'une demande précédente ne fonctionne plus.
   await revokeTokens(auth.userId, ['CHANGE_EMAIL']);
   const taken = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
-  // Email envoyé sans l'attendre : la durée de la réponse ne révèle pas si l'adresse a déjà un compte.
+  // Email envoyé sans l'attendre : la durée de la réponse ne dépend pas de l'envoi.
   if (!taken) sendMailInBackground(changeEmailMail(newEmail, await issueToken(auth.userId, 'CHANGE_EMAIL', 48 * HOUR_MS, newEmail)));
   res.status(202).json(accepted);
 });

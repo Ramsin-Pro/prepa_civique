@@ -26,6 +26,7 @@ import {
   useAction,
   useApi,
   useRights,
+  confirmStatusChange,
   type ContentStatus,
 } from '../ui';
 
@@ -86,6 +87,7 @@ export function QuestionsList({ initialStatus }: { initialStatus?: string }) {
 
   async function bulk(to: ContentStatus) {
     const ids = [...selected];
+    if (!confirmStatusChange(to, ids.length)) return;
     await action.run(async () => {
       const result = await send<{ results: { id: number; ok: boolean; error?: string }[]; done: number }>('POST', '/api/admin/questions/bulk-transition', { ids, to });
       const refused = result.results.filter((entry) => !entry.ok);
@@ -182,7 +184,7 @@ export function QuestionsList({ initialStatus }: { initialStatus?: string }) {
             <option value="high">Élevée</option>
           </select>
         </label>
-        <label className="flex min-h-10 items-center gap-2 text-petit">
+        <label className="flex min-h-11 items-center gap-2 text-petit">
           <input type="checkbox" checked={filters.reported} onChange={(event) => update({ reported: event.target.checked })} className="size-4 accent-sapin-700" />
           Signalées
         </label>
@@ -248,7 +250,7 @@ export function QuestionsList({ initialStatus }: { initialStatus?: string }) {
                     </td>
                     <td className={tdClasses}>
                       <span className="line-clamp-2">{item.statement}</span>
-                      <span className="text-xs text-encre-doux">
+                      <span className="text-petit text-encre-doux">
                         {questionTypeLabel[item.type]}
                         {item.notion && ` · ${item.notion}`}
                         {item.openReports > 0 && <strong className="text-brique-700"> · {item.openReports} signalement(s)</strong>}

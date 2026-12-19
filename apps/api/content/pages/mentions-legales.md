@@ -4,20 +4,22 @@ title: Mentions légales
 ---
 > Projet de texte, à faire valider par un juriste avant la mise en ligne.
 
-Dernière mise à jour : [À COMPLÉTER : date de mise en ligne]
+Dernière mise à jour : 1er novembre 2026
 
 ## Éditeur du site
 
-Le site [À COMPLÉTER : adresse du site], appelé « Repère » [À COMPLÉTER : nom définitif du site ; « Repère » est un nom de travail], est édité par :
+Le site Repère [À COMPLÉTER : adresse du site, quand le nom de domaine sera acheté] est édité par :
 
-- **Dénomination sociale :** [À COMPLÉTER : dénomination exacte ; « Ramsin SASU » est à confirmer]
-- **Forme juridique :** société par actions simplifiée unipersonnelle (SASU) [À VÉRIFIER : forme juridique à confirmer]
-- **Capital social :** [À COMPLÉTER : montant] euros
-- **Siège social :** [À COMPLÉTER : adresse complète]
-- **Immatriculation :** RCS [À COMPLÉTER : ville du greffe], numéro SIREN [À COMPLÉTER]
-- **Numéro de TVA intracommunautaire :** [À COMPLÉTER : numéro, ou mention de la franchise en base de TVA]
-- **Téléphone :** [À COMPLÉTER]
-- **Email :** [À COMPLÉTER : adresse email de contact]
+- **Dénomination sociale :** RAMSIN
+- **Forme juridique :** société par actions simplifiée (SAS)
+- **Capital social :** 1 euro
+- **Siège social :** 27 rue des Frères Lumière, 94260 Fresnes, France
+- **Immatriculation :** RCS Créteil 941 420 408
+- **SIRET du siège :** 941 420 408 00010
+- **Activité :** conseil en systèmes et logiciels informatiques (code NAF 62.02A)
+- **Numéro de TVA intracommunautaire :** FR21 941 420 408
+- **Téléphone :** 07 61 51 88 90
+- **Email :** contact@ramsin.fr
 
 Dans ces mentions, « nous » désigne l'éditeur du site.
 
@@ -25,23 +27,33 @@ Ces informations sont données en application de la loi n° 2004-575 du 21 juin 
 
 ## Directeur de la publication
 
-[À COMPLÉTER : prénom et nom du directeur de la publication ; pour une SASU, il s'agit en général de son président]
+Oumar Sidibe, président de RAMSIN.
 
 ## Hébergeur
 
-Le site et ses données sont hébergés par :
+Le site est hébergé par deux prestataires :
 
-- **Nom ou dénomination sociale :** [À COMPLÉTER]
-- **Adresse :** [À COMPLÉTER]
-- **Téléphone :** [À COMPLÉTER]
+**Le site web** (les pages que vous consultez) :
 
-[À COMPLÉTER : prestataire retenu et pays des serveurs ; l'hébergement est prévu en France ou dans l'Union européenne (décision provisoire n° 11)]
+- **Dénomination sociale :** Vercel Inc.
+- **Adresse :** 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis
+- **Contact :** privacy@vercel.com
+- **Lieu des serveurs :** Paris (France)
+
+**L'application et la base de données** (votre compte, votre progression, vos commandes) :
+
+- **Dénomination sociale :** Railway Corporation
+- **Adresse :** 548 Market St PMB 68956, San Francisco, CA 94104, États-Unis
+- **Contact :** privacy@railway.com
+- **Lieu des serveurs :** Amsterdam (Pays-Bas), région « EU West » de Railway [À VÉRIFIER : région affichée dans les réglages des deux services Railway, l'application et la base de données ; Railway n'a pas de région en Irlande]
+
+[À VÉRIFIER : ces deux sociétés sont établies aux États-Unis ; indiquer dans la politique de confidentialité les transferts éventuels hors de l'Union européenne et leur garantie (Data Privacy Framework ou clauses contractuelles types). Adresses relevées le 21/11/2026 sur leurs pages officielles.]
 
 ## Nous contacter
 
 - Avec le [formulaire de contact](/contact)
-- Par email : [À COMPLÉTER : adresse email de contact]
-- Par courrier : [À COMPLÉTER : adresse postale]
+- Par email : contact@ramsin.fr
+- Par courrier : Ramsin, 27 rue des Frères Lumière, 94260 Fresnes
 
 Notre support répond aux questions sur le site, le compte et le paiement. Il ne remplace pas l'administration. Nous ne pouvons pas répondre aux questions sur votre dossier ou sur votre situation personnelle.
 

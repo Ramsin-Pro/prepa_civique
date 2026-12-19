@@ -8,9 +8,12 @@ import { GroupIllustration } from '@/components/organizations/group-illustration
 import { OrganizationRequestForm } from '@/components/organizations/request-form';
 import { apiGet } from '@/lib/api';
 import { formatPrice } from '@/lib/labels';
+import { featuredPlan } from '@/lib/plans';
 import { jsonLd, pageMetadata, publicUrl } from '@/lib/seo';
 import { site } from '@/lib/site';
 import type { OrganizationOffer, Plan } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
+import { LARGE_ORDER, contactMailto, organizationContact } from './offre';
 
 export const metadata = pageMetadata({
   title: 'Associations et structures',
@@ -19,9 +22,6 @@ export const metadata = pageMetadata({
   image: '/associations/opengraph-image',
 });
 export const dynamic = 'force-dynamic';
-
-// Au-delà des packs en ligne : tarif sur devis (décision n° 23 de docs/direction-artistique.md).
-const LARGE_ORDER = { seats: 250, perPersonCents: 500 };
 
 const steps = [
   { title: 'Choisissez un pack', text: 'En ligne par carte, ou sur facture par virement. Les places sont à activer dans l’année.' },
@@ -81,7 +81,7 @@ export default async function OrganizationsPage({ searchParams }: { searchParams
     apiGet<{ plans: Plan[] }>('/api/plans').catch(() => null),
   ]);
   const plans = offer?.plans ?? [];
-  const pass = individual?.plans[0];
+  const pass = individual ? featuredPlan(individual.plans) : undefined;
   const cheapest = plans.reduce<number | null>((min, plan) => {
     const perPerson = Math.round(plan.priceCents / plan.seats);
     return min === null || perPerson < min ? perPerson : min;
@@ -103,26 +103,43 @@ export default async function OrganizationsPage({ searchParams }: { searchParams
       <section className="py-14 sm:py-20">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 lg:grid-cols-[1.15fr_0.85fr]">
           <div>
-            <Eyebrow>Associations et structures</Eyebrow>
+            <Breadcrumbs items={[{ name: 'Associations', href: '/associations' }]} />
             <h1 className="mt-4 max-w-4xl text-[2.125rem] leading-[1.1] sm:text-[3.25rem]">Préparez tout votre groupe à l’examen civique</h1>
             <p className="mt-5 max-w-[40em] text-[1.1875rem]">
               Vous accompagnez des personnes étrangères dans leurs démarches ? Offrez-leur l’accès Premium à prix réduit
               {cheapest !== null && <>&nbsp;: dès {formatPrice(cheapest)} par personne</>}, payé une seule fois, sans abonnement.
             </p>
+            {/*
+              Preuve sociale : rien tant qu'aucune structure n'a accepté PAR ÉCRIT d'être citée (audit du 21/11/2026, P1-4,
+              étape 5). Ni faux chiffres, ni faux logos, ni « déjà utilisé par ». Après le pilote, avec cet accord écrit,
+              ajouter ici, sous le texte d'accroche, une ligne « Utilisé par [structure], [ville] ».
+            */}
             {paiement === 'annule' && (
               <div className="mt-6 max-w-xl">
                 <FormAlert tone="info">Paiement annulé : vous n’avez pas été débité.</FormAlert>
               </div>
             )}
+            {/*
+              Tant qu'aucune structure de référence n'existe, l'essai passe avant l'achat : le bouton plein mène au
+              formulaire de demande. Avec une première référence, « Commander des places » pourra redevenir le bouton plein.
+            */}
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/associations/commande" className={buttonClasses('primary')}>
-                Commander des places
+              <a href="#demande-essai" className={buttonClasses('primary')}>
+                Demander des places d’essai
                 <ArrowRightIcon />
-              </Link>
-              <a href="#demande" className={buttonClasses('secondary')}>
-                Demander un devis ou un essai
               </a>
+              <Link href="/associations/commande" className={buttonClasses('secondary')}>
+                Commander des places
+              </Link>
             </div>
+            <p className="mt-4">
+              <Link
+                href="/associations/presentation"
+                className="inline-flex min-h-11 items-center font-bold text-sapin-700 underline underline-offset-4 hover:text-sapin-900"
+              >
+                Présentation à imprimer pour votre bureau
+              </Link>
+            </p>
           </div>
           <GroupIllustration />
         </div>
@@ -226,6 +243,29 @@ export default async function OrganizationsPage({ searchParams }: { searchParams
             Parlons de votre groupe
           </h2>
           <p className="mt-3 text-encre-doux">Nous répondons sous 3 jours ouvrés, par email.</p>
+          {/* Un interlocuteur nommé, pas seulement un formulaire (audit du 21/11/2026, P1-4). */}
+          <div className="mt-6 rounded-carte bg-sapin-50 p-5">
+            <p className="font-bold">Votre interlocuteur</p>
+            <p className="flex flex-wrap items-center gap-x-2">
+              {/* Le point reste au bout de la première ligne quand l'adresse passe à la ligne (téléphone). */}
+              <span>
+                {organizationContact.name}, {organizationContact.company}
+                <span aria-hidden="true">&nbsp;·</span>
+              </span>
+              <a href={contactMailto} className="inline-flex min-h-11 items-center font-bold text-sapin-700 underline underline-offset-4 hover:text-sapin-900">
+                {organizationContact.email}
+              </a>
+            </p>
+            <p className="text-encre-doux">Écrivez-lui directement, ou remplissez le formulaire ci-dessous.</p>
+            <p className="mt-1">
+              <Link
+                href="/associations/presentation"
+                className="inline-flex min-h-11 items-center font-bold text-sapin-700 underline underline-offset-4 hover:text-sapin-900"
+              >
+                Présentation à imprimer pour votre bureau
+              </Link>
+            </p>
+          </div>
           <div className="mt-8 rounded-carte border border-ligne bg-white p-6 shadow-carte">
             <OrganizationRequestForm kinds={offer?.kinds ?? ['association', 'centre-social', 'formation', 'collectivite', 'autre']} />
           </div>

@@ -75,7 +75,7 @@ export function SheetsBrowser({ topics }: { topics: SheetTopic[] }) {
                     <span className="line-clamp-2 text-petit text-encre-doux">{sheet.summary}</span>
                     {(sheet.inReview || sheet.favorite) && (
                       <span className="flex flex-wrap gap-2">
-                        {sheet.favorite && <span className="rounded-md bg-ocre-100 px-2 py-0.5 text-xs font-bold text-ocre-700">Dans mes favoris</span>}
+                        {sheet.favorite && <span className="rounded-md bg-ocre-100 px-2 py-0.5 text-petit font-bold text-ocre-700">Dans mes favoris</span>}
                         {sheet.inReview && <DraftTag />}
                       </span>
                     )}

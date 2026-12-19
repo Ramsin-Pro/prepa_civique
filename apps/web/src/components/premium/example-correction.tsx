@@ -24,7 +24,7 @@ export async function ExampleCorrection() {
 
   return (
     <figure className="rounded-carte border border-ligne bg-white p-6 shadow-carte">
-      <figcaption className="flex flex-wrap items-center gap-2 text-[0.8rem] font-bold uppercase tracking-[0.08em] text-encre-doux">
+      <figcaption className="flex flex-wrap items-center gap-2 text-petit font-bold uppercase tracking-[0.08em] text-encre-doux">
         Exemple de correction
         {example.inReview && <DraftTag />}
       </figcaption>

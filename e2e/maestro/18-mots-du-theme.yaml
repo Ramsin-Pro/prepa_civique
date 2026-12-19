@@ -1,0 +1,87 @@
+url: http://localhost:3001/fiches/la-laicite
+name: Associer les mots du thème à leur définition, dans une fiche
+---
+- launchApp:
+    clearState: true
+# La fiche commence par « L’essentiel en 3 phrases » (R16) ; le mini-quiz suit directement les points clés
+- assertVisible: "L’essentiel en 3 phrases"
+- scrollUntilVisible:
+    element: "Avez-vous retenu l’essentiel ?"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Les mots du thème"
+    direction: DOWN
+- assertVisible: "Touchez un mot, puis sa définition."
+# Les boutons « mot-N » et « definition-N » forment une paire ; l'ordre affiché est mélangé
+- scrollUntilVisible:
+    element:
+      id: "mot-1"
+    direction: DOWN
+- tapOn:
+    id: "mot-1"
+# Une erreur ne devient jamais rouge : un texte simple, et le mot reste choisi
+- scrollUntilVisible:
+    element:
+      id: "definition-2"
+    direction: DOWN
+- tapOn:
+    id: "definition-2"
+- assertVisible: "Pas cette définition, essayez une autre."
+- scrollUntilVisible:
+    element:
+      id: "definition-1"
+    direction: DOWN
+- tapOn:
+    id: "definition-1"
+# La paire trouvée se colore, et le mot s'écrit au-dessus de sa définition (premier mot de la fiche : laïcité)
+- assertVisible:
+    text: "[Ll]aïcité"
+    childOf:
+      id: "definition-1"
+- assertNotVisible: "Pas cette définition, essayez une autre."
+- scrollUntilVisible:
+    element:
+      id: "mot-2"
+    direction: UP
+- tapOn:
+    id: "mot-2"
+- scrollUntilVisible:
+    element:
+      id: "definition-2"
+    direction: DOWN
+- tapOn:
+    id: "definition-2"
+- scrollUntilVisible:
+    element:
+      id: "mot-3"
+    direction: UP
+- tapOn:
+    id: "mot-3"
+- scrollUntilVisible:
+    element:
+      id: "definition-3"
+    direction: DOWN
+- tapOn:
+    id: "definition-3"
+- scrollUntilVisible:
+    element:
+      id: "mot-4"
+    direction: UP
+- tapOn:
+    id: "mot-4"
+- scrollUntilVisible:
+    element:
+      id: "definition-4"
+    direction: DOWN
+- tapOn:
+    id: "definition-4"
+# Pas de score ni de « Bravo » : la fin est dite simplement, et il reste des mots
+- scrollUntilVisible:
+    element: "Les 4 mots sont associés."
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Encore 4 mots"
+    direction: DOWN
+- tapOn: "Encore 4 mots"
+- assertVisible: "Les mots du thème"
+- assertNotVisible: "Les 4 mots sont associés."

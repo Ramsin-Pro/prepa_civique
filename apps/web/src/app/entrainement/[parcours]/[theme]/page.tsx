@@ -40,9 +40,9 @@ export default async function TopicTrainingPage({ params }: { params: Params }) 
   const { path, topic } = found;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <TrainingHeader pathTitle={path.title} title={topic.title} />
-      <div className="mt-6">
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:pt-4">
+      <TrainingHeader pathTitle={path.title} pathSlug={path.slug} title={topic.title} href={`/entrainement/${path.slug}/${topic.slug}`} indexable />
+      <div className="sm:mt-2">
         <Quiz pathSlug={path.slug} mode="topic" topicSlug={topic.slug} />
       </div>
     </div>

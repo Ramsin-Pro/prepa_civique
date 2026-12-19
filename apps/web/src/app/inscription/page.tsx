@@ -29,7 +29,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return (
     <AuthCard
       title="Créer un compte"
-      intro={<p>Votre compte garde votre progression sur tous vos appareils. Vous pouvez aussi vous entraîner sans compte.</p>}
+      intro={
+        <p>
+          Une adresse email et un mot de passe, et vous continuez tout de suite avec vos réponses de l’essai. Pas de carte bancaire.
+        </p>
+      }
     >
       <RegisterForm paths={paths.map(({ slug, title }) => ({ slug, title }))} defaultPath={parcours} next={next} />
     </AuthCard>

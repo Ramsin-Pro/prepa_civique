@@ -11,13 +11,25 @@ const emptyToNull = (value: unknown) => (typeof value === 'string' && value.trim
 
 const sourceSchema = z.object({
   label: z.string().trim().min(3),
-  url: z.preprocess(emptyToNull, z.url().nullable().optional()),
+  // Lien affiché sur le site : http ou https seulement (jamais « javascript: », même dans un fichier importé).
+  url: z.preprocess(emptyToNull, z.url({ protocol: /^https?$/ }).nullable().optional()),
 });
+
+/**
+ * Lieux des mises en situation (audit du 21/11/2026, R10) : une liste fermée, choisie après lecture des 30 scènes.
+ * Le site affiche un pictogramme et un libellé pour chacun (apps/web/src/components/scene-place.tsx) : un lieu ajouté
+ * ici doit l'être aussi là-bas. Une scène sans lieu net n'en a pas.
+ */
+export const SCENE_PLACES = ['ecole', 'mairie', 'travail', 'logement', 'rue', 'transports', 'medias', 'police'] as const;
+export type ScenePlace = (typeof SCENE_PLACES)[number];
+export const scenePlaceSchema = z.enum(SCENE_PLACES);
 
 export const questionSchema = z.object({
   reference: z.string().regex(/^[A-Z]{2,4}-[A-Z]{2,4}-\d{3}$/),
   type: z.enum(['OFFICIAL_KNOWLEDGE', 'ORIGINAL_KNOWLEDGE', 'ORIGINAL_SITUATION']),
   notion: z.preprocess(emptyToNull, z.string().nullable().optional()),
+  // Lieu de la scène, pour une mise en situation seulement (ignoré pour les autres questions).
+  scenePlace: z.preprocess(emptyToNull, scenePlaceSchema.nullable().optional()),
   statement: z.string().trim().min(5),
   answers: z
     .array(z.string().trim().min(1))
@@ -146,6 +158,7 @@ export function loadContent(pathDir: string, topics: readonly { slug: string; no
       question.notion = null;
     }
     if (question.type === 'ORIGINAL_SITUATION') question.notion = null;
+    else question.scenePlace = null;
 
     // Forme homogène, puis contrôle des indices involontaires (charte éditoriale §2)
     const answers = harmonizeAnswers(question.answers.map(typographic));

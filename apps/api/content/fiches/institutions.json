@@ -6,6 +6,12 @@
       "notion": "democratie-et-droit-de-vote",
       "title": "La démocratie et le droit de vote",
       "summary": "La France est une démocratie : le pouvoir vient du peuple, qui choisit ses représentants par des élections libres. C’est aussi un État de droit, où les pouvoirs sont séparés.",
+      "essentials": [
+        "La France est une démocratie : le peuple choisit ses représentants par des élections libres.",
+        "C’est un État de droit : les pouvoirs sont séparés et la loi s’applique à tous, même aux dirigeants.",
+        "Pour voter, il faut être français, avoir au moins 18 ans et être inscrit sur les listes électorales."
+      ],
+      "memoryTip": "Trois pouvoirs séparés : le Parlement vote les lois, le Gouvernement les fait appliquer, les juges rendent la justice.",
       "keyPoints": [
         "Dans un État de droit, la loi s’applique à tous, Français ou étrangers, y compris aux dirigeants et à l’administration. Elle protège aussi les droits et les libertés de chacun.",
         "Il existe trois pouvoirs : le pouvoir législatif vote les lois (le Parlement), le pouvoir exécutif les fait appliquer (le président de la République et le Gouvernement) et le pouvoir judiciaire rend la justice (les juges).",
@@ -61,13 +67,19 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Vérifié le 31/10/2026 : conditions pour voter (fiche F1367, vérifiée par service-public le 03/03/2026) ; vote des parents d’élèves quelle que soit leur nationalité (fiche F1389, vérifiée par service-public le 04/07/2024). « Pas obligatoire » : sauf pour les grands électeurs aux élections sénatoriales (Code électoral, article L318), exception non citée. Responsabilité du Gouvernement : Constitution, articles 20 et 49 ; indépendance de la justice : article 64. Droit de vote des femmes : ordonnance du 21 avril 1944. Président élu au suffrage universel direct : traité dans la fiche « L’organisation de la République »."
+      "reviewNote": "Vérifié le 31/10/2026 : conditions pour voter (fiche F1367, vérifiée par service-public le 03/03/2026) ; vote des parents d’élèves quelle que soit leur nationalité (fiche F1389, vérifiée par service-public le 04/07/2024). « Pas obligatoire » : sauf pour les grands électeurs aux élections sénatoriales (Code électoral, article L318), exception non citée. Responsabilité du Gouvernement : Constitution, articles 20 et 49 ; indépendance de la justice : article 64. Droit de vote des femmes : ordonnance du 21 avril 1944. Président élu au suffrage universel direct : traité dans la fiche « L’organisation de la République ». Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "organisation-de-la-republique",
       "notion": "organisation-de-la-republique",
       "title": "L’organisation de la République",
       "summary": "Au niveau national, le président de la République et le Gouvernement dirigent le pays, et le Parlement vote les lois. Sur le territoire, la France est organisée en communes, départements et régions, qui ont leurs propres élus. Dans chaque département, le préfet représente l’État.",
+      "essentials": [
+        "Le président de la République est élu directement par les citoyens, pour 5 ans.",
+        "Le Parlement vote les lois : il comprend l’Assemblée nationale et le Sénat.",
+        "La France est organisée en communes, départements et régions ; dans chaque département, le préfet représente l’État."
+      ],
+      "memoryTip": "Le président de la République et les 577 députés sont élus pour la même durée : 5 ans.",
       "keyPoints": [
         "Le président de la République est élu pour 5 ans au suffrage universel direct, et pas plus de deux fois de suite. Il nomme le Premier ministre et réside au palais de l’Élysée.",
         "Le Gouvernement, c’est le Premier ministre et les ministres : il conduit la politique du pays et fait appliquer les lois. Le Premier ministre travaille à l’hôtel de Matignon.",
@@ -123,13 +135,19 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : 577 députés et 348 sénateurs (Constitution, article 24, nombres maximaux) ; 101 départements et 18 régions (Insee, page mise à jour le 05/12/2023) ; 34 875 communes au 1er janvier 2026 (collectivites-locales.gouv.fr, BIS n° 206, d’où « près de 35 000 »). Durées : sénateurs (Code électoral, article LO275), conseils municipaux (article L227) ; maire élu par le conseil municipal (CGCT, article L2122-4). Écoles, collèges, lycées : Code de l’éducation, articles L212-4, L213-2 et L214-6. La fiche officielle « Le découpage administratif de la France » (formation-civique.interieur.gouv.fr) n’a pas pu être ouverte automatiquement le 31/10/2026 : à comparer à la main."
+      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : 577 députés et 348 sénateurs (Constitution, article 24, nombres maximaux) ; 101 départements et 18 régions (Insee, page mise à jour le 05/12/2023) ; 34 875 communes au 1er janvier 2026 (collectivites-locales.gouv.fr, BIS n° 206, d’où « près de 35 000 »). Durées : sénateurs (Code électoral, article LO275), conseils municipaux (article L227) ; maire élu par le conseil municipal (CGCT, article L2122-4). Écoles, collèges, lycées : Code de l’éducation, articles L212-4, L213-2 et L214-6. La fiche officielle « Le découpage administratif de la France » (formation-civique.interieur.gouv.fr) n’a pas pu être ouverte automatiquement le 31/10/2026 : à comparer à la main. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "union-europeenne-et-ses-institutions",
       "notion": "institutions-europeennes",
       "title": "L’Union européenne et ses institutions",
       "summary": "L’Union européenne (UE) réunit 27 pays d’Europe, dont la France, qui travaillent ensemble pour la paix et le développement. Ses principales institutions sont le Parlement européen, le Conseil de l’Union européenne et la Commission européenne.",
+      "essentials": [
+        "L’Union européenne réunit 27 pays d’Europe, dont la France, qui travaillent ensemble pour la paix et le développement.",
+        "Ses principales institutions sont le Parlement européen, le Conseil de l’Union européenne et la Commission européenne.",
+        "Le drapeau européen a 12 étoiles d’or sur fond bleu, et la France utilise l’euro."
+      ],
+      "memoryTip": "Le drapeau européen a toujours 12 étoiles : ce nombre ne dépend pas du nombre de pays.",
       "keyPoints": [
         "Le 9 mai 1950, Robert Schuman, ministre français, propose de mettre en commun le charbon et l’acier pour garantir la paix. Six pays fondateurs signent le traité de Paris (1951), puis les traités de Rome (1957) : la Belgique, la France, l’Allemagne, l’Italie, le Luxembourg et les Pays-Bas.",
         "Le traité de Maastricht, signé en 1992, crée l’Union européenne et la citoyenneté européenne. L’UE compte aujourd’hui 27 États membres : le Royaume-Uni l’a quittée en 2020.",
@@ -185,7 +203,7 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : 27 États membres et 21 pays de la zone euro (europa.eu, « Faits et chiffres clés » ; liste de la zone euro mise à jour le 12/01/2026, Bulgarie comprise) ; 720 députés européens, dont 81 pour la France, pour 2024-2029 (europa.eu et communiqué du Parlement européen sur les 15 sièges supplémentaires) ; dernières élections du 6 au 9 juin 2024. Maire et adjoint interdits aux citoyens européens : Constitution, article 88-3. Droits du citoyen européen : fiche du Parlement européen « Les citoyens de l’Union et leurs droits » (traité de Maastricht, 1992). Drapeau, hymne, devise et 9 mai : pages « Symboles » d’europa.eu. Fiche F1937 indiquée « vérifiée le 25 juin 2024 » par service-public : à revérifier."
+      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : 27 États membres et 21 pays de la zone euro (europa.eu, « Faits et chiffres clés » ; liste de la zone euro mise à jour le 12/01/2026, Bulgarie comprise) ; 720 députés européens, dont 81 pour la France, pour 2024-2029 (europa.eu et communiqué du Parlement européen sur les 15 sièges supplémentaires) ; dernières élections du 6 au 9 juin 2024. Maire et adjoint interdits aux citoyens européens : Constitution, article 88-3. Droits du citoyen européen : fiche du Parlement européen « Les citoyens de l’Union et leurs droits » (traité de Maastricht, 1992). Drapeau, hymne, devise et 9 mai : pages « Symboles » d’europa.eu. Fiche F1937 indiquée « vérifiée le 25 juin 2024 » par service-public : à revérifier. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     }
   ]
 }

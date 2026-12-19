@@ -1,0 +1,65 @@
+url: http://localhost:3001/entrainement/carte-de-sejour-pluriannuelle/melange
+name: Essai sans compte, invitation à créer un compte gratuit, puis inscription allégée
+---
+# Nouveau visiteur : 40 questions d'essai, corrigées et expliquées, sans compte. Le scénario en fait une seule :
+# l'essai épuisé (mur au bilan, série refusée) est couvert par les tests d'intégration (test/integration/trial.test.ts),
+# ce qui garde ce scénario court.
+- launchApp:
+    clearState: true
+- assertVisible: "Série mélangée"
+- assertVisible: "Essai sans compte : 40 questions restantes"
+- scrollUntilVisible:
+    element:
+      id: "proposition-1"
+    direction: DOWN
+- tapOn:
+    id: "proposition-1"
+- scrollUntilVisible:
+    element: "Valider ma réponse"
+    direction: DOWN
+- tapOn: "Valider ma réponse"
+- scrollUntilVisible:
+    element: "Pourquoi ?"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Question suivante"
+    direction: DOWN
+- tapOn: "Question suivante"
+- assertVisible: "Essai sans compte : 39 questions restantes"
+# L'examen blanc demande un compte : l'invitation à la place du bouton « Commencer »
+- openLink: http://localhost:3001/examen-blanc
+- assertVisible: "Entraînez-vous dans les conditions de l’examen"
+- assertVisible: "L’examen blanc est gratuit, avec un compte"
+- scrollUntilVisible:
+    element: ".*Pas de carte bancaire.*"
+    direction: DOWN
+- assertNotVisible: "Commencer l’examen blanc"
+# Le bouton mène à l'inscription, qui ramène sur l'examen blanc
+- tapOn: "Créer mon compte gratuit"
+- assertVisible: "Créer un compte"
+# Inscription allégée (décision n° 31) : un compte jetable en @exemple.test, à lancer en local seulement.
+# Une nouvelle adresse est connectée tout de suite : pas de « Vérifiez votre boîte mail », pas de deuxième saisie.
+- evalScript: ${output.email = 'essai-17-' + Date.now() + '@exemple.test'}
+- tapOn: "Adresse email"
+- inputText: ${output.email}
+- tapOn: "Mot de passe"
+- inputRandomText:
+    length: 16
+- tapOn: "J’accepte les.*"
+- scrollUntilVisible:
+    element: "Créer mon compte"
+    direction: DOWN
+- tapOn: "Créer mon compte"
+# Retour sur la page d'origine, connecté, avec le message d'accueil et le bandeau de l'adresse à confirmer
+- assertVisible: "Votre compte est prêt."
+- assertVisible: "Entraînez-vous dans les conditions de l’examen"
+- assertVisible: "Confirmez votre adresse email"
+- assertVisible: "Renvoyer l’email"
+- assertNotVisible: "Vérifiez votre boîte mail."
+- scrollUntilVisible:
+    element: "Commencer l’examen blanc"
+    direction: DOWN
+# Le message d'accueil ne s'affiche qu'une fois ; le bandeau reste tant que l'adresse n'est pas confirmée
+- openLink: http://localhost:3001/espace
+- assertNotVisible: "Votre compte est prêt."
+- assertVisible: "Confirmez votre adresse email"

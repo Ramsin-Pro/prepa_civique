@@ -29,6 +29,7 @@ const groups = [
     title: 'Aide',
     links: [
       { href: '/faq', label: 'Questions fréquentes' },
+      { href: '/qui-sommes-nous', label: 'Qui sommes-nous ?' },
       { href: '/contact', label: 'Contact' },
     ],
   },
@@ -67,7 +68,7 @@ export function SiteFooter() {
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {groups.map((group) => (
             <nav key={group.id} aria-labelledby={group.id}>
-              <h2 id={group.id} className="font-texte text-[0.8rem] font-bold uppercase tracking-[0.08em] text-ocre-100">
+              <h2 id={group.id} className="font-texte text-petit font-bold uppercase tracking-[0.08em] text-ocre-100">
                 {group.title}
               </h2>
               <ul className="mt-3 grid gap-2 text-petit">
@@ -82,7 +83,7 @@ export function SiteFooter() {
             </nav>
           ))}
           <nav aria-labelledby="pied-legal">
-            <h2 id="pied-legal" className="font-texte text-[0.8rem] font-bold uppercase tracking-[0.08em] text-ocre-100">
+            <h2 id="pied-legal" className="font-texte text-petit font-bold uppercase tracking-[0.08em] text-ocre-100">
               Informations légales
             </h2>
             <ul className="mt-3 grid gap-2 text-petit text-white/80">

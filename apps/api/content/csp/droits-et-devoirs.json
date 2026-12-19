@@ -595,6 +595,7 @@
       "reference": "CSP-DDS-001",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": null,
       "statement": "Vous habitez et vous travaillez en France. Un ami vous dit que les personnes étrangères n’ont pas besoin de déclarer leurs revenus. Que dit la loi ?",
       "answers": [
         "Si vous habitez en France, vous devez déclarer vos revenus, quelle que soit votre nationalité.",
@@ -614,6 +615,7 @@
       "reference": "CSP-DDS-002",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "ecole",
       "statement": "Votre fils a 12 ans. Il ne veut plus aller au collège. Que faites-vous ?",
       "answers": [
         "Vous prévenez le collège et vous faites en sorte qu’il retourne en classe.",
@@ -633,6 +635,7 @@
       "reference": "CSP-DDS-003",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Votre voisine vous dit que son mari la frappe. Elle a peur de lui. Que faites-vous ?",
       "answers": [
         "Vous lui donnez le numéro 3919 et, si elle est en danger, vous appelez le 17.",
@@ -653,6 +656,7 @@
       "reference": "CSP-DDS-004",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Vous entendez souvent un enfant crier et pleurer chez vos voisins. Il a parfois des marques de coups. Que faites-vous ?",
       "answers": [
         "Vous appelez le 119, le numéro pour les enfants en danger.",
@@ -673,6 +677,7 @@
       "reference": "CSP-DDS-005",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Vous travaillez depuis deux mois dans un restaurant. Votre employeur vous paie, mais il ne vous donne jamais de bulletin de paie. Que dit la loi ?",
       "answers": [
         "L’employeur doit vous remettre un bulletin de paie à chaque salaire.",
@@ -692,6 +697,7 @@
       "reference": "CSP-DDS-006",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Vous visitez un appartement à louer. L’agence vous dit qu’elle ne loue pas aux personnes de votre origine. Que dit la loi ?",
       "answers": [
         "C’est une discrimination interdite par la loi.",
@@ -712,6 +718,7 @@
       "reference": "CSP-DDS-007",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Vous êtes candidate à un emploi. Pendant l’entretien, le recruteur vous demande si vous êtes enceinte. Que dit la loi ?",
       "answers": [
         "Vous n’êtes pas obligée de répondre : la grossesse ne doit pas compter dans le choix.",
@@ -731,6 +738,7 @@
       "reference": "CSP-DDS-008",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Vous êtes une femme. Vous découvrez qu’un collègue homme gagne plus que vous. Vous faites le même travail et vous avez la même expérience. Que dit la loi ?",
       "answers": [
         "Pour un même travail, l’employeur doit payer le même salaire aux femmes et aux hommes.",
@@ -750,6 +758,7 @@
       "reference": "CSP-DDS-009",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "rue",
       "statement": "Un samedi, une association organise une manifestation pour le climat. Elle a été déclarée et elle n’est pas interdite. Vous voulez y participer. Que dit la loi ?",
       "answers": [
         "Vous pouvez y participer, de façon pacifique et sans arme.",
@@ -769,6 +778,7 @@
       "reference": "CSP-DDS-010",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "police",
       "statement": "La police vous place en garde à vue. Que dit la loi ?",
       "answers": [
         "Vous pouvez demander l’aide d’un avocat dès le début de la garde à vue.",
@@ -788,6 +798,7 @@
       "reference": "CSP-DDS-011",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": null,
       "statement": "Quelqu’un a volé votre vélo. Vous savez qui c’est. Que faites-vous ?",
       "answers": [
         "Vous portez plainte à la police ou à la gendarmerie.",
@@ -807,6 +818,7 @@
       "reference": "CSP-DDS-012",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "medias",
       "statement": "Un collègue publie sur internet une photo de vous, prise chez vous, sans votre accord. Que dit la loi ?",
       "answers": [
         "Votre vie privée est protégée : vous pouvez demander le retrait de la photo.",
@@ -827,6 +839,7 @@
       "reference": "CSP-DDS-013",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": null,
       "statement": "Les parents de votre amie, âgée de 17 ans, veulent la marier contre sa volonté. Que dit la loi ?",
       "answers": [
         "Un mariage forcé est interdit : chaque époux doit donner son accord librement.",
@@ -846,6 +859,7 @@
       "reference": "CSP-DDS-014",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "rue",
       "statement": "Un inconnu vous propose d’acheter un téléphone neuf, très peu cher. Il vous dit qu’il l’a volé. Que faites-vous ?",
       "answers": [
         "Vous refusez : acheter un objet volé est une infraction.",
@@ -866,6 +880,7 @@
       "reference": "CSP-DDS-015",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "transports",
       "statement": "Dans le bus, un homme insulte une femme à cause de sa couleur de peau. Que dit la loi ?",
       "answers": [
         "C’est une infraction punie par la loi : la victime peut porter plainte.",

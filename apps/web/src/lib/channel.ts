@@ -16,10 +16,19 @@ const KNOWN_SOURCES: [RegExp, string][] = [
   [/(^|\.)whatsapp\.com$/, 'whatsapp'],
 ];
 
+/** Canal tel qu'il est compté : minuscules, lettres, chiffres, point, tiret et soulignement, 50 caractères au plus. */
+const cleanChannel = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50);
+
 /** Canal de la visite en cours, calculé à la première page vue. */
 export function detectChannel(): string {
-  const utm = new URLSearchParams(window.location.search).get('utm_source');
-  if (utm) return utm.toLowerCase().slice(0, 50);
+  // utm_source vient de l'adresse : n'importe qui peut y écrire n'importe quoi, d'où le nettoyage.
+  const utm = cleanChannel(new URLSearchParams(window.location.search).get('utm_source') ?? '');
+  if (utm) return utm;
   if (!document.referrer) return 'direct';
   try {
     const host = new URL(document.referrer).hostname;

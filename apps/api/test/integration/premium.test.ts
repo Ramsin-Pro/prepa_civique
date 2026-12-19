@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // on la fixe avant d'importer l'application.
 process.env.FREE_QUESTIONS_PER_TOPIC = '2';
 process.env.FREE_EXAMS = '1';
+process.env.ANONYMOUS_TRIAL_QUESTIONS = '10';
 process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_signature_des_notifications';
 delete process.env.STRIPE_SECRET_KEY;
 
@@ -14,7 +15,7 @@ const { prisma } = await import('../../src/db.js');
 const { testSignature } = await import('../../src/premium/stripe.js');
 const { outbox } = await import('../../src/mail/mailer.js');
 const { answerToken } = await import('../../src/questions/answer-ids.js');
-const { PASSWORD, createTestPath, createUser, deleteTestPath, deleteUsers, loginAs } = await import('./helpers.js');
+const { PASSWORD, createTestPath, createUser, deleteTestPath, deleteUsers, loginAs, newVisitor } = await import('./helpers.js');
 
 const app = createApp();
 let fixture: Awaited<ReturnType<typeof createTestPath>>;
@@ -62,7 +63,29 @@ describe('offre gratuite', () => {
     const res = await request(app).get(`/api/training/questions?path=${fixture.path.slug}&mode=topic&topic=${fixture.topic.slug}`);
     expect(res.status).toBe(200);
     expect(res.body.questions).toHaveLength(2);
-    expect(res.body.access).toEqual({ premium: false, freeQuestionsPerTopic: 2, locked: 4 });
+    expect(res.body.access).toEqual({
+      premium: false,
+      freeQuestionsPerTopic: 2,
+      freeExams: 1,
+      locked: 4,
+      trial: { questions: 10, remaining: 10 },
+      accountRequired: false,
+    });
+  });
+
+  it('filtre une liste de questions précise (ids) avec les droits habituels', async () => {
+    const [free, , , , , premiumOnly] = fixture.questions;
+    const ids = `${free!.id},${premiumOnly!.id}`;
+    const { agent } = await newLearner();
+    const res = await agent.get(`/api/training/questions?path=${fixture.path.slug}&mode=mixed&ids=${ids}`);
+    expect(res.status).toBe(200);
+    // La question réservée au Premium n'est pas proposée : elle est comptée parmi les questions verrouillées.
+    expect(res.body.questions.map((question: { id: number }) => question.id)).toEqual([free!.id]);
+    expect(res.body.access).toMatchObject({ premium: false, locked: 1, trial: null, accountRequired: false });
+
+    const visitor = await request(app).get(`/api/training/questions?path=${fixture.path.slug}&mode=mixed&ids=${ids}`);
+    expect(visitor.body.questions.map((question: { id: number }) => question.id)).toEqual([free!.id]);
+    expect((await request(app).get(`/api/training/questions?path=${fixture.path.slug}&ids=1,abc`)).status).toBe(400);
   });
 
   it('ne corrige pas une question réservée au Premium', async () => {
@@ -84,9 +107,9 @@ describe('offre gratuite', () => {
   });
 
   it('permet un examen blanc gratuit, pas deux', async () => {
-    const agent = request.agent(app);
+    const { agent } = await newLearner();
     const before = await agent.get(`/api/exams/template?path=${fixture.path.slug}`);
-    expect(before.body.access).toEqual({ premium: false, freeExamsLeft: 1 });
+    expect(before.body.access).toEqual({ premium: false, freeExamsLeft: 1, freeExams: 1, accountRequired: false });
 
     const first = await agent.post('/api/exams').send({ path: fixture.path.slug });
     expect(first.status).toBe(201);
@@ -98,7 +121,7 @@ describe('offre gratuite', () => {
   });
 
   it('n’ouvre pas de question en plus à l’entraînement après un examen blanc tiré dans toute la banque', async () => {
-    const agent = request.agent(app);
+    const { agent } = await newLearner();
     const exam = await agent.post('/api/exams').send({ path: fixture.path.slug });
     expect(exam.status).toBe(201);
     const drawn = exam.body.questions as { id: number; answers: { id: string }[] }[];
@@ -121,27 +144,46 @@ describe('offre gratuite', () => {
     expect(check.status).toBe(403);
   });
 
-  it('garde l’examen gratuit utilisé par le visiteur après sa connexion puis sa déconnexion', async () => {
-    const browser = request.agent(app);
-    const exam = await browser.post('/api/exams').send({ path: fixture.path.slug });
-    expect(exam.status).toBe(201);
-    await browser.post(`/api/exams/${exam.body.id}/finish`).expect(200);
+  it('garde l’examen gratuit passé sans compte après la connexion puis la déconnexion', async () => {
+    // Examen blanc terminé par un visiteur avant que l'examen demande un compte : préparé directement en base.
+    const visitor = newVisitor();
+    const template = await prisma.examTemplate.findFirstOrThrow({ where: { pathId: fixture.path.id }, select: { id: true } });
+    const question = fixture.questions[0]!;
+    const startedAt = new Date(Date.now() - 60_000);
+    const exam = await prisma.examAttempt.create({
+      data: {
+        templateId: template.id,
+        learnerKey: visitor.learnerKey,
+        startedAt,
+        expiresAt: new Date(startedAt.getTime() + 600_000),
+        endedAt: new Date(),
+        score: 0,
+        items: { create: [{ questionId: question.id, position: 0, answerOrder: question.answers.map((answer) => answer.id) }] },
+      },
+      select: { id: true },
+    });
+    const asVisitor = { Cookie: visitor.cookie };
+    const templateUrl = `/api/exams/template?path=${fixture.path.slug}`;
+    expect((await request(app).get(templateUrl).set(asVisitor)).body.access).toMatchObject({ freeExamsLeft: 0, accountRequired: true });
 
     // À la connexion, l'examen rejoint le compte avec son identifiant : la page de résultat reste valable.
     const user = await createUser();
     created.push(user.id);
-    expect((await browser.post('/api/auth/login').send({ email: user.email, password: PASSWORD })).status).toBe(200);
-    expect((await browser.get(`/api/exams/${exam.body.id}`)).status).toBe(200);
-    expect((await browser.get(`/api/exams/template?path=${fixture.path.slug}`)).body.access).toEqual({ premium: false, freeExamsLeft: 0 });
+    const login = await request(app).post('/api/auth/login').set(asVisitor).send({ email: user.email, password: PASSWORD });
+    expect(login.status).toBe(200);
+    const session = ([] as string[]).concat(login.headers['set-cookie'] ?? []).find((cookie) => cookie.startsWith('session='))!.split(';')[0];
+    const asUser = { Cookie: `${visitor.cookie}; ${session}` };
+    expect((await request(app).get(`/api/exams/${exam.id}`).set(asUser)).status).toBe(200);
+    expect((await request(app).get(templateUrl).set(asUser)).body.access).toEqual({ premium: false, freeExamsLeft: 0, freeExams: 1, accountRequired: false });
 
     // Déconnecté, le même navigateur n'a pas retrouvé d'examen gratuit, et la trace laissée n'apparaît nulle part.
-    expect((await browser.post('/api/auth/logout')).status).toBe(204);
-    expect((await browser.get(`/api/exams/template?path=${fixture.path.slug}`)).body.access).toEqual({ premium: false, freeExamsLeft: 0 });
-    expect((await browser.post('/api/exams').send({ path: fixture.path.slug })).status).toBe(403);
-    expect((await browser.get(`/api/exams?path=${fixture.path.slug}`)).body).toEqual({ active: null, finished: [] });
+    expect((await request(app).post('/api/auth/logout').set(asUser)).status).toBe(204);
+    expect((await request(app).get(templateUrl).set(asVisitor)).body.access).toMatchObject({ freeExamsLeft: 0, accountRequired: true });
+    expect((await request(app).post('/api/exams').set(asVisitor).send({ path: fixture.path.slug })).status).toBe(403);
+    expect((await request(app).get(`/api/exams?path=${fixture.path.slug}`).set(asVisitor)).body).toEqual({ active: null, finished: [] });
 
     // Une nouvelle connexion ne fait pas passer la trace au compte.
-    expect((await browser.post('/api/auth/login').send({ email: user.email, password: PASSWORD })).status).toBe(200);
+    expect((await request(app).post('/api/auth/login').set(asVisitor).send({ email: user.email, password: PASSWORD })).status).toBe(200);
     expect(await prisma.examAttempt.count({ where: { learnerKey: `user:${user.id}` } })).toBe(1);
   });
 });

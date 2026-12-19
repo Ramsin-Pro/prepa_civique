@@ -16,7 +16,9 @@
     "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
     "test": "npm run test -w api",
     "test:int": "npm run test:int -w api",
-    "test:e2e": "maestro test e2e/maestro",
+    "test:e2e": "node e2e/maestro/run-parallel.mjs",
+    "test:e2e:rapide": "node e2e/maestro/run-parallel.mjs --rapide",
+    "test:e2e:un-par-un": "maestro test e2e/maestro",
     "db:up": "docker compose up -d db",
     "db:migrate": "npm run db:migrate -w api",
     "db:seed": "npm run db:seed -w api",
@@ -26,5 +28,8 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.6"
+  },
+  "overrides": {
+    "effect": "3.22.5"
   }
 }

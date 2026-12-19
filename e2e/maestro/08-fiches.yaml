@@ -5,8 +5,12 @@ name: Lire une fiche de révision puis vérifier ce qu'on a retenu
     clearState: true
 - assertVisible: "L’essentiel de chaque notion, en quelques minutes"
 - tapOn: "La laïcité"
-- assertVisible: "Les points clés"
+# En tête : « L’essentiel en 3 phrases » (R16), puis le résumé ; les points clés suivent, plus bas.
+- assertVisible: "L’essentiel en 3 phrases"
 - assertVisible: "Écouter la fiche"
+- scrollUntilVisible:
+    element: "Les points clés"
+    direction: DOWN
 - scrollUntilVisible:
     element: "Avez-vous retenu l’essentiel ?"
     direction: DOWN
@@ -23,4 +27,30 @@ name: Lire une fiche de révision puis vérifier ce qu'on a retenu
 # La correction s'affiche au-dessus du bouton suivant, qui peut se retrouver sous la ligne de flottaison
 - scrollUntilVisible:
     element: "Question suivante|Voir mon bilan"
+    direction: DOWN
+- tapOn: "Question suivante|Voir mon bilan"
+# On termine le mini-quiz : le bilan liste ce qui a été vu et propose la suite
+- repeat:
+    while:
+      notVisible: "Série terminée"
+    times: 10
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: "proposition-1"
+          direction: DOWN
+      - tapOn:
+          id: "proposition-1"
+      - scrollUntilVisible:
+          element: "Valider ma réponse"
+          direction: DOWN
+      - tapOn: "Valider ma réponse"
+      - scrollUntilVisible:
+          element: "Question suivante|Voir mon bilan"
+          direction: DOWN
+      - tapOn: "Question suivante|Voir mon bilan"
+- assertVisible: "Série terminée"
+- assertVisible: "Arrêter pour aujourd’hui"
+- scrollUntilVisible:
+    element: "Ce que vous avez vu aujourd’hui"
     direction: DOWN

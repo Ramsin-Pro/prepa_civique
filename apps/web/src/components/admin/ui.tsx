@@ -63,7 +63,7 @@ const STATUS_STYLES: Record<ContentStatus, string> = {
 };
 
 export function StatusBadge({ status }: { status: ContentStatus }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
+  return <span className={`inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-petit font-bold ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
 }
 
 /** Transitions proposées selon le statut (mêmes règles que l'API, apps/api/src/admin/workflow.ts). */
@@ -89,6 +89,22 @@ export const NEXT_STATUSES: Record<ContentStatus, { to: ContentStatus; label: st
   ],
   ARCHIVED: [{ to: 'DRAFT', label: 'Restaurer en brouillon' }],
 };
+
+/**
+ * Confirmation avant un changement de statut qui retire du contenu du site (archivage) ou qui touche plusieurs
+ * contenus d'un coup. Les autres changements, un par un et réversibles, partent sans question.
+ */
+export function confirmStatusChange(to: ContentStatus, count = 1): boolean {
+  const label = STATUS_LABELS[to].toLowerCase();
+  if (to === 'ARCHIVED') {
+    return window.confirm(
+      count > 1
+        ? `Archiver ces ${count} contenus ? Ils ne seront plus visibles sur le site. Vous pourrez les restaurer en brouillon.`
+        : 'Archiver ce contenu ? Il ne sera plus visible sur le site. Vous pourrez le restaurer en brouillon.',
+    );
+  }
+  return count > 1 ? window.confirm(`Passer ces ${count} contenus au statut « ${label} » ?`) : true;
+}
 
 export function PageTitle({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
@@ -162,14 +178,14 @@ export function Pagination({ page, pageSize, total, onChange }: { page: number; 
 }
 
 export const smallButton =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-bouton border-2 border-ligne bg-white px-3 text-petit font-bold hover:border-sapin-500 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-bouton border-2 border-ligne bg-white px-3 text-petit font-bold hover:border-sapin-500 disabled:cursor-not-allowed disabled:opacity-50';
 export const smallPrimary =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-bouton bg-sapin-700 px-3 text-petit font-bold text-white hover:bg-sapin-900 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-bouton bg-sapin-700 px-3 text-petit font-bold text-white hover:bg-sapin-900 disabled:cursor-not-allowed disabled:opacity-50';
 export const smallDanger =
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-bouton bg-brique-700 px-3 text-petit font-bold text-white hover:bg-[#8f3523] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-bouton bg-brique-700 px-3 text-petit font-bold text-white hover:bg-[#8f3523] disabled:cursor-not-allowed disabled:opacity-50';
 
-export const selectClasses = 'min-h-10 rounded-bouton border-2 border-ligne bg-white px-2 text-petit';
-export const inputSmall = 'min-h-10 rounded-bouton border-2 border-ligne bg-white px-3 text-petit outline-none focus:border-sapin-500';
+export const selectClasses = 'min-h-11 rounded-bouton border-2 border-ligne bg-white px-2 text-petit';
+export const inputSmall = 'min-h-11 rounded-bouton border-2 border-ligne bg-white px-3 text-petit outline-none focus:border-sapin-500';
 export const textareaClasses =
   'block w-full rounded-bouton border-2 border-ligne bg-white px-3 py-2 text-petit outline-none focus:border-sapin-500';
 

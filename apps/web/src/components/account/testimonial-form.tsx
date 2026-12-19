@@ -39,6 +39,7 @@ export function TestimonialForm() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     setFields({});
@@ -55,7 +56,8 @@ export function TestimonialForm() {
   }
 
   async function remove() {
-    if (!window.confirm('Supprimer votre témoignage ? Il ne sera plus affiché.')) return;
+    if (pending || !window.confirm('Supprimer votre témoignage ? Il ne sera plus affiché.')) return;
+    setPending(true);
     setError(null);
     setDone(null);
     try {
@@ -65,6 +67,8 @@ export function TestimonialForm() {
       setDone('Votre témoignage est supprimé.');
     } catch (caught) {
       setError(errorMessage(caught));
+    } finally {
+      setPending(false);
     }
   }
 
@@ -80,7 +84,7 @@ export function TestimonialForm() {
   }
 
   return (
-    <form onSubmit={save} noValidate className="grid gap-5">
+    <form method="post" onSubmit={save} noValidate className="grid gap-5">
       {state.testimonial && (
         <FormAlert tone={state.testimonial.status === 'REJECTED' ? 'error' : 'info'}>Votre témoignage : {STATUS[state.testimonial.status]}</FormAlert>
       )}
@@ -124,7 +128,7 @@ export function TestimonialForm() {
           {pending ? 'Envoi…' : state.testimonial ? 'Mettre à jour mon témoignage' : 'Envoyer mon témoignage'}
         </button>
         {state.testimonial && (
-          <button type="button" onClick={remove} className={buttonClasses('secondary')}>
+          <button type="button" onClick={remove} disabled={pending} className={buttonClasses('secondary')}>
             Supprimer mon témoignage
           </button>
         )}

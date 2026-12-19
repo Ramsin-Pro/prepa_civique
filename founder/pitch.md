@@ -5,7 +5,7 @@ Le ministère de l'Intérieur publie la liste des questions de connaissance parm
 Ce que vous avez selon l'offre :
 - Liste du ministère : les énoncés seulement, sans réponses, sans examen blanc.
 - Repère gratuit, sans inscription : 10 questions par thème avec correction expliquée, 1 examen blanc chronométré au format officiel (40 questions, 45 minutes, 80 % pour réussir), la révision de vos erreurs, des fiches, un lexique des mots difficiles et la lecture à voix haute.
-- Repère Premium : 19 € TTC pour 3 mois, payé une seule fois, sans abonnement ni renouvellement automatique. Si votre rendez-vous d'examen est repoussé, vous pouvez prolonger gratuitement votre pass de 30 jours, une fois, depuis votre compte. Toutes les questions officielles de votre démarche, des examens blancs illimités, les révisions qui reviennent au bon moment, le mode « Mes erreurs » et le suivi de progression.
+- Repère Premium : 12 € TTC pour 3 mois, payé une seule fois, sans abonnement ni renouvellement automatique. Si votre rendez-vous d'examen est repoussé, vous pouvez prolonger gratuitement votre pass de 30 jours, une fois, depuis votre compte. Toutes les questions officielles de votre démarche, des examens blancs illimités, les révisions qui reviennent au bon moment, le mode « Mes erreurs » et le suivi de progression.
 
 Avant de payer, la page d'accueil et la page Tarifs montrent un vrai exemple de correction, que l'on peut aussi écouter, pour juger si les explications sont faciles à comprendre. Après l'examen blanc gratuit, vous voyez votre score et les thèmes à revoir ; si vous voulez en refaire un, le Premium ouvre des examens blancs illimités.
 

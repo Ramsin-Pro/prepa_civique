@@ -200,16 +200,39 @@ export const examTemplates = [
  * de durée déterminée, sans renouvellement automatique.
  */
 export const plans = [
+  // Échelle de prix (décision n° 32, 21/11/2026) : trois durées en paiement unique, le 3 mois mis en avant.
+  {
+    code: 'pass-1-mois',
+    name: 'Pass 1 mois',
+    description:
+      'Toutes les questions, examens blancs illimités, révisions espacées et suivi de progression pendant 1 mois. Paiement unique, sans renouvellement automatique.',
+    priceCents: 900,
+    currency: 'EUR',
+    durationDays: 30,
+    active: true,
+    position: 0,
+  },
   {
     code: 'pass-3-mois',
     name: 'Pass 3 mois',
     description:
       'Toutes les questions, examens blancs illimités, révisions espacées et suivi de progression pendant 3 mois. Paiement unique, sans renouvellement automatique.',
-    priceCents: 1900,
+    priceCents: 1400,
     currency: 'EUR',
     durationDays: 90,
     active: true,
     position: 1,
+  },
+  {
+    code: 'pass-6-mois',
+    name: 'Pass 6 mois',
+    description:
+      'Toutes les questions, examens blancs illimités, révisions espacées et suivi de progression pendant 6 mois. Paiement unique, sans renouvellement automatique.',
+    priceCents: 1900,
+    currency: 'EUR',
+    durationDays: 180,
+    active: true,
+    position: 2,
   },
   // Packs pour les associations et structures (décision n° 23) : chaque place ouvre 6 mois de Premium à la personne
   // qui l'active, places à activer dans les 12 mois. Prix par personne dégressif.

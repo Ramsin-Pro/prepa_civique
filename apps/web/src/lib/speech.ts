@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getJson } from './client';
 
 // Lecture à voix haute : vitesse choisie par l'apprenant (gardée sur l'appareil), disponibilité de la voix Rémy
 // côté serveur, et choix de la meilleure voix du navigateur en secours.
@@ -61,12 +62,18 @@ type SpeechStatus = { available: boolean; voice: string | null };
 let status: Promise<SpeechStatus> | null = null;
 let knownStatus: SpeechStatus | null = null;
 
-/** La voix Rémy du serveur (Azure Speech) est-elle configurée ? Demandé une seule fois par page. */
+/**
+ * La voix Rémy du serveur (Azure Speech) est-elle configurée ? Demandé une seule fois par page. Une demande qui échoue
+ * (coupure, réseau trop lent) n'est pas gardée : la question est reposée au prochain bouton « Écouter », au lieu de
+ * priver la personne de la voix du site pour toute la visite.
+ */
 export function speechStatus(): Promise<SpeechStatus> {
-  status ??= fetch('/api/speech/status')
-    .then((res) => (res.ok ? (res.json() as Promise<SpeechStatus>) : { available: false, voice: null }))
-    .catch(() => ({ available: false, voice: null }))
-    .then((result) => (knownStatus = result));
+  status ??= getJson<SpeechStatus>('/api/speech/status', { timeoutMs: 6_000 })
+    .then((result) => (knownStatus = { available: result?.available === true, voice: result?.voice ?? null }))
+    .catch(() => {
+      status = null;
+      return { available: false, voice: null };
+    });
   return status;
 }
 
@@ -91,8 +98,12 @@ export function browserVoices(): Promise<SpeechSynthesisVoice[]> {
   const voices = synth.getVoices();
   if (voices.length > 0) return Promise.resolve(voices);
   return new Promise((resolve) => {
-    const done = () => resolve(synth.getVoices());
-    synth.addEventListener('voiceschanged', done, { once: true });
-    setTimeout(done, 700);
+    const done = () => {
+      clearTimeout(timer);
+      synth.removeEventListener('voiceschanged', done);
+      resolve(synth.getVoices());
+    };
+    synth.addEventListener('voiceschanged', done);
+    const timer = setTimeout(done, 700);
   });
 }

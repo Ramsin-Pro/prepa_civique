@@ -4,11 +4,11 @@ title: Politique de confidentialité
 ---
 > Projet de texte, à faire valider par un juriste avant la mise en ligne.
 
-Dernière mise à jour : [À COMPLÉTER : date de mise en ligne]
+Dernière mise à jour : 1er novembre 2026
 
 ## En bref
 
-- Vous pouvez vous entraîner sans compte. Dans ce cas, nous ne connaissons ni votre nom ni votre email.
+- Vous pouvez essayer 40 questions sans compte. Dans ce cas, nous ne connaissons ni votre nom ni votre email. Pour continuer, il faut un compte gratuit ; vos réponses d'essai y sont alors rattachées.
 - Nous ne demandons jamais de pièce d'identité, de titre de séjour ou de justificatif.
 - Nous ne voyons jamais votre numéro de carte bancaire : le paiement se fait chez Stripe.
 - Pas de publicité, pas de revente de données, pas de traceur publicitaire, pas de mesure d'audience par cookie.
@@ -17,13 +17,13 @@ Dernière mise à jour : [À COMPLÉTER : date de mise en ligne]
 
 ## 1. Qui est responsable de vos données ?
 
-Le responsable du traitement de vos données est l'éditeur du site Repère [À COMPLÉTER : nom définitif du site ; « Repère » est un nom de travail] :
+Le responsable du traitement de vos données est l'éditeur du site Repère :
 
-- **Dénomination sociale :** [À COMPLÉTER : dénomination exacte ; « Ramsin SASU » est à confirmer]
-- **Siège social :** [À COMPLÉTER : adresse complète]
-- **Immatriculation :** RCS [À COMPLÉTER : ville du greffe], numéro SIREN [À COMPLÉTER]
-- **Représentant légal :** [À COMPLÉTER : prénom, nom et fonction]
-- **Contact pour vos données personnelles :** [À COMPLÉTER : adresse email dédiée]
+- **Dénomination sociale :** RAMSIN, société par actions simplifiée (SAS)
+- **Siège social :** 27 rue des Frères Lumière, 94260 Fresnes, France
+- **Immatriculation :** RCS Créteil 941 420 408
+- **Représentant légal :** Oumar Sidibe, président
+- **Contact pour vos données personnelles :** contact@ramsin.fr
 - **Délégué à la protection des données (DPO) :** [À COMPLÉTER : nom et contact s'il est désigné ; sinon, supprimer cette ligne]
 
 Dans cette politique, « nous » désigne l'éditeur du site.
@@ -34,10 +34,11 @@ Pour chaque usage, nous indiquons les données concernées, la base légale (la 
 
 **Les durées marquées « proposition » sont des propositions, à valider avant la mise en ligne.**
 
-### 2.1 Vous entraîner sans compte
+### 2.1 Votre essai sans compte
 
 - **Données :**
   - un identifiant aléatoire, enregistré dans le cookie « visiteur » de votre navigateur. Nous ne conservons que son empreinte : un code calculé à partir de l'identifiant, qui ne permet pas de le retrouver ;
+  - le nombre de questions d'essai déjà rattachées à un compte depuis ce navigateur, enregistré dans le cookie « essai » : il évite qu'une déconnexion redonne un essai neuf. Il ne contient ni identifiant ni réponse ;
   - vos réponses aux questions et l'état de vos révisions (questions à revoir, dates) ;
   - vos examens blancs : questions tirées, réponses choisies, score, dates et heures ;
   - vos questions favorites.
@@ -88,7 +89,7 @@ Si vous supprimez votre compte après un achat, votre compte est désactivé et 
 - **Emails concernés :** confirmation de votre adresse, mot de passe oublié, changement d'adresse, alerte si quelqu'un essaie de créer un compte avec votre adresse, confirmation d'achat, avis quelques jours avant la fin de votre accès Premium (il n'y a pas de renouvellement automatique), avertissement avant la suppression d'un compte inactif, accusé de réception de vos messages.
 - **Données :** votre adresse email et le contenu de l'email.
 - **Base légale :** exécution du contrat (article 6.1.b du RGPD). Pour l'alerte de sécurité : notre intérêt légitime à protéger votre compte (article 6.1.f).
-- **Durée :** [À VÉRIFIER : durée de conservation des journaux d'envoi chez Brevo]
+- **Durée :** [À VÉRIFIER : durée de conservation des journaux d'envoi chez Resend]
 
 ### 2.5 Vous rappeler vos révisions, seulement si vous le demandez
 
@@ -148,11 +149,13 @@ Quand vous appuyez sur un bouton « Écouter », notre serveur envoie le texte �
 
 ### 2.12 Produire des statistiques internes
 
-- **Données :** des événements simples (visite, réponse à une question, début et fin d'un examen blanc, inscription, début de paiement, achat). Pour chaque événement : son type, le jour, le parcours, le canal d'arrivée s'il est connu (par exemple le nom de la campagne indiquée dans le lien qui vous a amené sur le site) et une empreinte pseudonyme. Cette empreinte est calculée à partir de votre cookie « visiteur » ou de votre compte. Elle sert seulement à compter les personnes distinctes.
+- **Données :** des événements simples (visite, réponse à une question, début, première réponse et fin d'une série d'entraînement, début d'un essai sans compte, début et fin d'un examen blanc, offre Premium affichée ou cliquée, invitation à créer un compte affichée ou cliquée, formulaire d'inscription affiché, inscription, confirmation de l'adresse email, début de paiement, achat). Pour chaque événement : son type, le jour, le parcours, l'endroit du site s'il y a lieu (par exemple la fin de l'essai ou l'examen blanc), le canal d'arrivée s'il est connu (par exemple le nom de la campagne indiquée dans le lien qui vous a amené sur le site) et une empreinte pseudonyme. Cette empreinte est calculée à partir de votre cookie « visiteur » ou de votre compte. Elle sert seulement à compter les personnes distinctes.
 - **Ce que nous ne faisons pas :** pas de cookie de mesure d'audience, pas de suivi sur d'autres sites, pas de partage avec un tiers, pas de publicité. Nos tableaux de bord n'affichent que des totaux.
 - **Pourquoi :** comprendre comment le site est utilisé, l'améliorer et suivre notre activité.
 - **Base légale :** notre intérêt légitime (article 6.1.f du RGPD).
 - **Durée :** 13 mois pour les événements détaillés (proposition). Ensuite, nous ne gardons que des totaux anonymes.
+- **Retour des visiteurs :** votre navigateur garde, dans son stockage local, la date de votre première visite sur cet appareil, pendant 13 mois au plus. Il n'envoie à notre serveur qu'une tranche : « premier jour », « revenu entre le 2e et le 7e jour » ou « revenu entre le 8e et le 30e jour », une seule fois par tranche. Cet envoi ne contient ni la date, ni cookie, ni empreinte : il sert seulement à compter combien de visiteurs reviennent. Vous pouvez effacer cette date en supprimant les données du site dans votre navigateur.
+- **Invitation à ajouter le site à l'écran d'accueil :** sur téléphone, à partir de votre deuxième visite, le site peut vous proposer une fois d'ajouter Repère à votre écran d'accueil. Pour ne pas vous la reproposer, votre navigateur garde dans son stockage local le nombre de vos visites et votre choix. Ces informations restent sur votre appareil : rien n'est envoyé à notre serveur.
 
 ### 2.13 Sécuriser le site
 
@@ -204,9 +207,10 @@ Quand vous appuyez sur un bouton « Écouter », notre serveur envoie le texte �
 
 | Prestataire | Rôle | Données concernées | Localisation |
 |---|---|---|---|
-| [À COMPLÉTER : hébergeur] | Héberge le site et la base de données | Toutes les données décrites ci-dessus | [À COMPLÉTER : France ou Union européenne, pays exact] |
+| Vercel Inc. (États-Unis) | Héberge le site web | Les pages consultées, l'adresse IP de connexion | Serveurs à Paris (France) [À VÉRIFIER : transferts éventuels vers les États-Unis] |
+| Railway Corporation (États-Unis) | Héberge l'application et la base de données | Toutes les données décrites ci-dessus | Serveurs à Amsterdam (Pays-Bas), région « EU West » [À VÉRIFIER : région affichée dans Railway ; ses journaux techniques sont gardés aux États-Unis, garantie des transferts à préciser] |
 | Stripe [À COMPLÉTER : entité contractante] | Paiement | Votre email, la commande, son montant, les données de paiement saisies sur sa page | [À VÉRIFIER] |
-| Brevo [À COMPLÉTER : entité contractante] | Envoi des emails | Votre email et le contenu des emails | [À VÉRIFIER] |
+| Resend [À VÉRIFIER : entité contractante] | Envoi des emails | Votre email et le contenu des emails | Région Irlande (Union européenne) [À VÉRIFIER : région affichée dans Resend et transferts éventuels] |
 | Microsoft, service Azure Speech [À COMPLÉTER : entité contractante] | Lecture à voix haute | Le texte à lire seulement, aucune donnée personnelle | [À VÉRIFIER : région Azure] |
 
 [À VÉRIFIER : pour une partie de ses traitements (par exemple la lutte contre la fraude), Stripe peut agir comme responsable de traitement distinct ; le préciser et renvoyer vers sa politique de confidentialité]
@@ -220,7 +224,7 @@ Nous ne vendons pas vos données, nous ne les louons pas et nous ne les utilison
 
 Nous choisissons un hébergement en France ou dans l'Union européenne.
 
-[À VÉRIFIER : pour chaque prestataire (hébergeur, Stripe, Brevo, Microsoft), existence de transferts de données hors de l'Union européenne, y compris par ses propres sous-traitants, et garantie utilisée : décision d'adéquation de la Commission européenne (par exemple le cadre « Data Privacy Framework » pour les États-Unis, si la société y est certifiée) ou clauses contractuelles types. Lister ici chaque transfert.]
+[À VÉRIFIER : pour chaque prestataire (Vercel, Railway, Stripe, Resend, Microsoft), existence de transferts de données hors de l'Union européenne, y compris par ses propres sous-traitants, et garantie utilisée : décision d'adéquation de la Commission européenne (par exemple le cadre « Data Privacy Framework » pour les États-Unis, si la société y est certifiée) ou clauses contractuelles types. Lister ici chaque transfert.]
 
 Si des données sont transférées hors de l'Union européenne, vous pouvez nous demander une copie des garanties prévues.
 
@@ -228,7 +232,7 @@ Si des données sont transférées hors de l'Union européenne, vous pouvez nous
 
 - Le site utilise une connexion chiffrée (HTTPS).
 - Les mots de passe sont hachés : personne ne peut les lire, même pas notre équipe.
-- Les cookies « visiteur » et « session » contiennent un identifiant aléatoire. Nous ne gardons que son empreinte. Les scripts des pages ne peuvent pas lire ces cookies, et ils ne circulent que sur une connexion sécurisée.
+- Les cookies « visiteur » et « session » contiennent un identifiant aléatoire. Nous ne gardons que son empreinte. Le cookie « essai » ne contient qu'un nombre. Les scripts des pages ne peuvent pas lire ces cookies, et ils ne circulent que sur une connexion sécurisée.
 - Les liens envoyés par email ne servent qu'une fois et expirent vite.
 - Les tentatives de connexion répétées sont bloquées.
 - Notre équipe accède aux données selon son rôle. Les comptes de l'équipe sont protégés par une double authentification. Les actions sensibles sont enregistrées.
@@ -248,7 +252,7 @@ En cas de violation de données qui présente un risque pour vous, nous préveno
 | Liens envoyés par email | 48 heures ou 1 heure de validité, puis suppression | proposition |
 | Factures et pièces comptables | 10 ans | obligation légale [À VÉRIFIER : point de départ] |
 | Autres données de commande, dont la preuve de votre accord | 10 ans, avec la commande | proposition |
-| Journaux d'envoi des emails | [À VÉRIFIER : durée chez Brevo] | à vérifier |
+| Journaux d'envoi des emails | [À VÉRIFIER : durée chez Resend] | à vérifier |
 | Accord pour les emails d'information | Jusqu'au retrait de l'accord ou la suppression du compte | proposition |
 | Accord pour les rappels de révision | Jusqu'au retrait de l'accord ou la suppression du compte | proposition |
 | Date d'examen indiquée dans le profil | Tant que le compte existe | proposition |
@@ -287,8 +291,8 @@ Nous ne prenons aucune décision automatisée qui produit des effets juridiques 
 
 ### Par email ou par courrier
 
-- Email : [À COMPLÉTER : adresse email dédiée aux données personnelles]
-- Courrier : [À COMPLÉTER : adresse postale]
+- Email : contact@ramsin.fr
+- Courrier : RAMSIN, 27 rue des Frères Lumière, 94260 Fresnes
 
 Nous répondons dans un délai d'un mois. Ce délai peut être prolongé de deux mois si la demande est complexe ; nous vous prévenons alors. Nous ne vous demanderons pas de pièce d'identité. Nous pouvons vous demander de confirmer votre demande depuis l'adresse email de votre compte.
 
@@ -309,11 +313,13 @@ Vous pouvez aussi nous écrire d'abord : nous essaierons de régler le problème
 
 ## 9. Mineurs
 
-[À COMPLÉTER : âge minimum pour créer un compte, ou règles applicables aux mineurs. En France, une personne de moins de 15 ans ne peut pas consentir seule aux emails d'information (article 45 de la loi n° 78-17 du 6 janvier 1978).]
+Il faut avoir au moins 15 ans pour créer un compte (voir les [CGU](/cgu)). C'est aussi l'âge à partir duquel une personne peut consentir seule aux emails d'information, en France (article 45 de la loi n° 78-17 du 6 janvier 1978).
+
+Si vous pensez qu'un enfant de moins de 15 ans a créé un compte, écrivez-nous : nous supprimerons ce compte et ses données.
 
 ## 10. Cookies
 
-Le site utilise deux cookies, nécessaires au service. Ils sont décrits sur la page [Gestion des cookies](/cookies).
+Le site utilise trois cookies, nécessaires au service. Ils sont décrits sur la page [Gestion des cookies](/cookies).
 
 ## 11. Modification de cette politique
 

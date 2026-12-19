@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PrintButton } from '@/components/account/print-button';
+import { RefundRequest } from '@/components/account/refund-request';
 import { ApiError, apiGet } from '@/lib/api';
 import { formatPrice, withFirstOfMonth } from '@/lib/labels';
 import { seller, site } from '@/lib/site';
-import type { OrderStatus } from '@/lib/types';
+import type { GuaranteeStatus, OrderStatus } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Reçu de commande', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -23,11 +24,12 @@ type Receipt = {
   salesTermsVersion: string | null;
   salesTermsAcceptedAt: string | null;
   plan: { name: string; durationDays: number; audience: 'INDIVIDUAL' | 'ORGANIZATION' };
-  entitlement: { startsAt: string; expiresAt: string } | null;
+  /** revokedAt : accès arrêté avant sa fin (remboursement, litige). */
+  entitlement: { startsAt: string; expiresAt: string; revokedAt: string | null } | null;
   license: { seats: number; seatDays: number; validUntil: string } | null;
   organization: { name: string; registration: string | null; city: string | null } | null;
   user: { email: string };
-};
+} & GuaranteeStatus;
 
 const date = (iso: string | null) =>
   iso ? withFirstOfMonth(new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })) : '—';
@@ -41,7 +43,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   try {
     receipt = await apiGet<Receipt>(`/api/account/orders/${encodeURIComponent(id)}`, { personal: true });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect(`/connexion?suite=/espace/compte/commandes/${id}`);
+    if (error instanceof ApiError && error.status === 401) redirect(`/connexion?suite=${encodeURIComponent(`/espace/compte/commandes/${id}`)}`);
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
     throw error;
   }
@@ -65,7 +67,14 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
     ['Paiement', receipt.status === 'REFUNDED' ? `Remboursé le ${date(receipt.refundedAt)}` : `Payé le ${dateTime(receipt.paidAt)}`],
     receipt.license
       ? ['Places', `À activer avant le ${date(receipt.license.validUntil)}`]
-      : ['Période d’accès', receipt.entitlement ? `Du ${date(receipt.entitlement.startsAt)} au ${date(receipt.entitlement.expiresAt)}` : '—'],
+      : [
+          'Période d’accès',
+          !receipt.entitlement
+            ? '—'
+            : receipt.entitlement.revokedAt
+              ? `Du ${date(receipt.entitlement.startsAt)} au ${date(receipt.entitlement.revokedAt)} : accès arrêté au remboursement`
+              : `Du ${date(receipt.entitlement.startsAt)} au ${date(receipt.entitlement.expiresAt)}`,
+        ],
     [
       'Conditions acceptées',
       receipt.salesTermsAcceptedAt
@@ -108,6 +117,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             </div>
           ))}
         </dl>
+        {receipt.plan.audience === 'INDIVIDUAL' && (
+          <RefundRequest
+            orderId={receipt.id}
+            status={receipt.status}
+            refundableUntil={receipt.refundableUntil}
+            refundBlockedReason={receipt.refundBlockedReason}
+            amount={formatPrice(receipt.amountCents, receipt.currency)}
+          />
+        )}
         <p className="mt-6 text-petit text-encre-doux">
           {receipt.provider === 'stripe'
             ? 'La facture de ce paiement vous a aussi été envoyée par email par notre prestataire de paiement, Stripe.'

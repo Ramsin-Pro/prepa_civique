@@ -6,6 +6,12 @@
       "notion": "installation-et-sejour",
       "title": "S’installer en France : les démarches",
       "summary": "S’installer en France demande quelques démarches : titre de séjour, état civil, assurances, impôts, logement. Chaque situation est différente : pour votre cas, consultez service-public.gouv.fr ou votre préfecture.",
+      "essentials": [
+        "S’installer en France demande des démarches : titre de séjour, état civil, assurances, impôts et logement.",
+        "Votre titre de séjour doit être valable : faites-le renouveler avant sa date de fin.",
+        "Seul le mariage civil, célébré à la mairie, est reconnu par la loi."
+      ],
+      "memoryTip": "Une naissance se déclare à la mairie dans les 5 jours.",
       "keyPoints": [
         "Pour vivre en France, un adulte étranger non européen doit avoir un titre de séjour valable et le faire renouveler avant sa date de fin, souvent en ligne (ANEF). Depuis 2026, une première carte de séjour pluriannuelle demande notamment de réussir l’examen civique et d’avoir un niveau de français A2, sauf exceptions.",
         "On devient français par déclaration dans certains cas (par exemple après 4 ans de mariage avec une personne française, sous conditions) ou par naturalisation, décidée par l’État. La naturalisation exige l’assimilation : il faut notamment connaître le français, l’histoire, la culture et la société françaises, et adhérer aux valeurs de la République.",
@@ -55,13 +61,19 @@
         }
       ],
       "confidence": "medium",
-      "reviewNote": "Règles datées, vérifiées le 31/10/2026 sur service-public.gouv.fr : examen civique et niveau A2 pour une première carte pluriannuelle, demandes déposées depuis le 01/01/2026, dispense après 65 ans (F35799 vérifiée le 01/05/2026, actualité A18713 du 18/12/2025) ; délai de renouvellement volontairement non chiffré, car il varie selon le titre (2 mois avant la fin, ou entre 4 et 2 mois) ; nationalité par mariage après 4 ans, ou 5 ans dans certains cas (F2726 vérifiée le 01/05/2026) ; assimilation : Code civil, article 21-24, en vigueur depuis le 01/01/2026 (sur Légifrance) ; naissance dans les 5 jours (F961 vérifiée le 18/06/2026, 8 jours dans certaines communes de Guyane) ; décès : 24 heures pour un hôpital, pas de délai fixe à domicile (F909 vérifiée le 09/10/2026) ; avocat obligatoire pour divorcer ; assurance auto (F2628 vérifiée le 10/04/2026) ; assurance du locataire (F31300 vérifiée le 16/04/2025) ; déclaration de revenus même faibles ou nuls (F358 vérifiée le 05/06/2026) ; permis délivré hors UE/EEE reconnu 1 an après l’installation, échange selon la liste de réciprocité, étudiants dispensés d’échange (F1460 vérifiée le 01/06/2026). Simplifications à valider : « adulte » (les mineurs étrangers n’ont pas besoin de titre de séjour) ; « non européen » vise les personnes hors UE, EEE et Suisse. Fiche volontairement générale : aucun conseil sur une situation personnelle."
+      "reviewNote": "Règles datées, vérifiées le 31/10/2026 sur service-public.gouv.fr : examen civique et niveau A2 pour une première carte pluriannuelle, demandes déposées depuis le 01/01/2026, dispense après 65 ans (F35799 vérifiée le 01/05/2026, actualité A18713 du 18/12/2025) ; délai de renouvellement volontairement non chiffré, car il varie selon le titre (2 mois avant la fin, ou entre 4 et 2 mois) ; nationalité par mariage après 4 ans, ou 5 ans dans certains cas (F2726 vérifiée le 01/05/2026) ; assimilation : Code civil, article 21-24, en vigueur depuis le 01/01/2026 (sur Légifrance) ; naissance dans les 5 jours (F961 vérifiée le 18/06/2026, 8 jours dans certaines communes de Guyane) ; décès : 24 heures pour un hôpital, pas de délai fixe à domicile (F909 vérifiée le 09/10/2026) ; avocat obligatoire pour divorcer ; assurance auto (F2628 vérifiée le 10/04/2026) ; assurance du locataire (F31300 vérifiée le 16/04/2025) ; déclaration de revenus même faibles ou nuls (F358 vérifiée le 05/06/2026) ; permis délivré hors UE/EEE reconnu 1 an après l’installation, échange selon la liste de réciprocité, étudiants dispensés d’échange (F1460 vérifiée le 01/06/2026). Simplifications à valider : « adulte » (les mineurs étrangers n’ont pas besoin de titre de séjour) ; « non européen » vise les personnes hors UE, EEE et Suisse. Fiche volontairement générale : aucun conseil sur une situation personnelle. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "se-soigner-en-france",
       "notion": "acces-aux-soins",
       "title": "Se soigner en France",
       "summary": "Toute personne qui travaille ou qui vit en France de façon stable et régulière a droit à l’Assurance maladie. Pour un problème courant, on va d’abord chez son médecin traitant ; pour une urgence grave, on appelle le 15 ou le 112.",
+      "essentials": [
+        "Si vous travaillez ou vivez en France de façon stable et régulière, vous avez droit à l’Assurance maladie.",
+        "Pour un problème courant, allez d’abord chez votre médecin traitant.",
+        "Pour une urgence, appelez le 15 (SAMU), le 17 (police ou gendarmerie), le 18 (pompiers) ou le 112."
+      ],
+      "memoryTip": "En cas de doute sur une urgence, appelez le 15 : un professionnel vous conseille et vous dit où aller.",
       "keyPoints": [
         "On choisit un médecin traitant et on le déclare à l’Assurance maladie : on le consulte en premier, et il envoie vers un spécialiste si besoin. À partir de 16 ans, sans passer par lui, on est moins bien remboursé (sauf pour quelques spécialistes, comme le dentiste ou le gynécologue).",
         "Les hôpitaux publics et les cliniques privées soignent les malades ; les urgences sont réservées aux problèmes graves qui ne peuvent pas attendre. En cas de doute, appelez le 15 : un professionnel vous conseille et vous dit où aller.",
@@ -113,13 +125,19 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : numéros d’urgence (fiche F33954 vérifiée le 25/08/2026 ; le 15 sert aussi au service d’accès aux soins pour les besoins non urgents) ; 3 mois de résidence pour une personne sans activité professionnelle, avec des exceptions comme les réfugiés ; un salarié est couvert dès le début de son emploi (F34308 vérifiée le 13/05/2026, page ameli mise à jour le 12/01/2026) ; remboursement réduit sans médecin traitant à partir de 16 ans et accès direct à certains spécialistes (gynécologue, ophtalmologiste, dentiste…) (ameli, mise à jour du 23/04/2026) ; Complémentaire santé solidaire gratuite ou avec participation selon les ressources (ameli, mise à jour du 18/09/2026, montants non cités) ; droit à l’information (F17180 vérifiée le 20/04/2026) ; droits à l’hôpital (F748 vérifiée le 09/09/2026). Liste des vaccins obligatoires volontairement non citée : elle dépend de l’année de naissance et a changé en 2025. Libre choix « selon l’organisation du service » à l’hôpital : formule de l’annexe I de l’arrêté du 10 octobre 2025."
+      "reviewNote": "Faits datés, vérifiés le 31/10/2026 : numéros d’urgence (fiche F33954 vérifiée le 25/08/2026 ; le 15 sert aussi au service d’accès aux soins pour les besoins non urgents) ; 3 mois de résidence pour une personne sans activité professionnelle, avec des exceptions comme les réfugiés ; un salarié est couvert dès le début de son emploi (F34308 vérifiée le 13/05/2026, page ameli mise à jour le 12/01/2026) ; remboursement réduit sans médecin traitant à partir de 16 ans et accès direct à certains spécialistes (gynécologue, ophtalmologiste, dentiste…) (ameli, mise à jour du 23/04/2026) ; Complémentaire santé solidaire gratuite ou avec participation selon les ressources (ameli, mise à jour du 18/09/2026, montants non cités) ; droit à l’information (F17180 vérifiée le 20/04/2026) ; droits à l’hôpital (F748 vérifiée le 09/09/2026). Liste des vaccins obligatoires volontairement non citée : elle dépend de l’année de naissance et a changé en 2025. Libre choix « selon l’organisation du service » à l’hôpital : formule de l’annexe I de l’arrêté du 10 octobre 2025. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "travailler-en-france",
       "notion": "travail-en-france",
       "title": "Travailler en France : droits et démarches",
       "summary": "Le Code du travail protège les salariés : contrat, temps de travail, salaire minimum, congés, sécurité. Tout travail doit être déclaré. France Travail aide à chercher un emploi, et chacun, femme ou homme, peut créer son entreprise.",
+      "essentials": [
+        "Tout travail doit être déclaré, et l’employeur doit vous remettre un bulletin de paie.",
+        "La durée légale du travail est de 35 heures par semaine, avec 5 semaines de congés payés par an.",
+        "Une femme et un homme qui font le même travail doivent recevoir le même salaire."
+      ],
+      "memoryTip": "CDI : un contrat de travail sans date de fin. CDD : un contrat avec une date de fin.",
       "keyPoints": [
         "Le salarié signe en général un contrat de travail : CDI (sans date de fin) ou CDD (avec une date de fin). L’employeur doit déclarer le salarié avant l’embauche et lui remettre un bulletin de paie : le travail « au noir » est interdit et puni.",
         "La durée légale du travail est de 35 heures par semaine ; les heures en plus sont des heures supplémentaires, en principe mieux payées. Chaque salarié a droit à 5 semaines de congés payés par an.",
@@ -171,13 +189,19 @@
         }
       ],
       "confidence": "medium",
-      "reviewNote": "Règles vérifiées le 31/10/2026 : 35 heures (F1911 vérifiée le 25/09/2025) ; 5 semaines de congés, soit 2,5 jours ouvrables par mois (F2258 vérifiée le 30/04/2026) ; inscription à France Travail non obligatoire, titre de séjour autorisant à travailler (F1636 vérifiée le 10/10/2025) ; création d’entreprise par une personne étrangère (F22494 vérifiée le 01/06/2026) ; travail dès 16 ans, avec exceptions (F1649 vérifiée le 01/06/2026) ; règlement intérieur obligatoire à partir de 50 salariés pendant 12 mois consécutifs (F1905 vérifiée le 28/05/2026) ; CPF (F10705 vérifiée le 27/06/2026) ; attestation de comparabilité délivrée par le centre ENIC-NARIC France (F463 vérifiée le 17/04/2025). À confirmer : formation en français pendant le temps de travail pour les salariés allophones signataires du contrat d’intégration républicaine (Code du travail, article L6321-3, loi du 26 janvier 2024 ; plafond fixé par décret, 80 heures selon des sources secondaires non officielles). Aucun montant du SMIC n’est cité, car il change."
+      "reviewNote": "Règles vérifiées le 31/10/2026 : 35 heures (F1911 vérifiée le 25/09/2025) ; 5 semaines de congés, soit 2,5 jours ouvrables par mois (F2258 vérifiée le 30/04/2026) ; inscription à France Travail non obligatoire, titre de séjour autorisant à travailler (F1636 vérifiée le 10/10/2025) ; création d’entreprise par une personne étrangère (F22494 vérifiée le 01/06/2026) ; travail dès 16 ans, avec exceptions (F1649 vérifiée le 01/06/2026) ; règlement intérieur obligatoire à partir de 50 salariés pendant 12 mois consécutifs (F1905 vérifiée le 28/05/2026) ; CPF (F10705 vérifiée le 27/06/2026) ; attestation de comparabilité délivrée par le centre ENIC-NARIC France (F463 vérifiée le 17/04/2025). À confirmer : formation en français pendant le temps de travail pour les salariés allophones signataires du contrat d’intégration républicaine (Code du travail, article L6321-3, loi du 26 janvier 2024 ; plafond fixé par décret, 80 heures selon des sources secondaires non officielles). Aucun montant du SMIC n’est cité, car il change. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     },
     {
       "slug": "parents-et-ecole",
       "notion": "autorite-parentale-et-education",
       "title": "Les parents, les enfants et l’école",
       "summary": "Les parents ont des droits et des devoirs envers leur enfant jusqu’à ses 18 ans : le protéger et l’éduquer, sans aucune violence. L’instruction est obligatoire de 3 à 16 ans pour tous les enfants qui vivent en France, et l’école publique est gratuite et laïque.",
+      "essentials": [
+        "Les parents doivent protéger et éduquer leur enfant jusqu’à ses 18 ans, sans aucune violence.",
+        "L’instruction est obligatoire de 3 à 16 ans pour tous les enfants qui vivent en France.",
+        "L’école publique est gratuite et laïque : on ne peut pas refuser un cours obligatoire pour des raisons religieuses."
+      ],
+      "memoryTip": "Un enfant en danger, ou une personne inquiète pour lui, peut appeler le 119 : c’est gratuit, 24 heures sur 24.",
       "keyPoints": [
         "L’autorité parentale est un ensemble de droits et de devoirs des parents, dans l’intérêt de l’enfant mineur. Les parents protègent sa sécurité, sa santé et sa vie privée, assurent son éducation et l’associent aux décisions qui le concernent, selon son âge et sa maturité.",
         "L’autorité parentale s’exerce sans violences physiques ou psychologiques : les coups, les gifles et les humiliations sont interdits, même pour éduquer. Un enfant en danger, ou toute personne inquiète pour un enfant, peut appeler le 119 (gratuit, 24 heures sur 24).",
@@ -232,7 +256,7 @@
         }
       ],
       "confidence": "high",
-      "reviewNote": "Vérifié le 31/10/2026 : article 371-1 du Code civil (version en vigueur depuis le 21/02/2024 ; « sans violences physiques ou psychologiques » ajouté par la loi n° 2019-721 du 10 juillet 2019) ; instruction obligatoire de 3 à 16 ans, instruction en famille sur autorisation et obligation de formation de 16 à 18 ans (F1898 vérifiée le 06/11/2025) ; justification de chaque absence et règlement intérieur signé par les parents (F1899 vérifiée le 06/11/2025) ; inscription d’abord à la mairie, avec les vaccins obligatoires (F1864 vérifiée le 06/11/2025) ; 119 gratuit, 24 h/24 (allo119.gouv.fr). Interdiction de refuser un cours pour des raisons religieuses : Charte de la laïcité à l’École (2013), article 12, et obligation d’assiduité ; le site education.gouv.fr bloquait l’accès automatique (erreur 403) : article à relire."
+      "reviewNote": "Vérifié le 31/10/2026 : article 371-1 du Code civil (version en vigueur depuis le 21/02/2024 ; « sans violences physiques ou psychologiques » ajouté par la loi n° 2019-721 du 10 juillet 2019) ; instruction obligatoire de 3 à 16 ans, instruction en famille sur autorisation et obligation de formation de 16 à 18 ans (F1898 vérifiée le 06/11/2025) ; justification de chaque absence et règlement intérieur signé par les parents (F1899 vérifiée le 06/11/2025) ; inscription d’abord à la mairie, avec les vaccins obligatoires (F1864 vérifiée le 06/11/2025) ; 119 gratuit, 24 h/24 (allo119.gouv.fr). Interdiction de refuser un cours pour des raisons religieuses : Charte de la laïcité à l’École (2013), article 12, et obligation d’assiduité ; le site education.gouv.fr bloquait l’accès automatique (erreur 403) : article à relire. Phrases de l’essentiel rédigées le 21/11/2026, à partir de la fiche. Repère « Retenez » rédigé le 21/11/2026 à partir des points clés de la fiche (R16) : à relire."
     }
   ]
 }

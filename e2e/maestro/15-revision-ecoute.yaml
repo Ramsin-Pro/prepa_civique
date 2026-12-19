@@ -1,0 +1,50 @@
+url: http://localhost:3001/entrainement
+name: Réviser en écoutant
+---
+- launchApp:
+    clearState: true
+# La révision à l'écoute demande un compte : connexion avec le compte de démonstration, retour à l'entraînement.
+- runFlow:
+    file: _connexion-apprenant.yaml
+    env:
+      SUITE: /entrainement
+- assertVisible: "Entraînez-vous à votre rythme"
+# La carte se range dans « Autres façons de s'entraîner », après les thèmes
+- scrollUntilVisible:
+    element: "Réviser en écoutant"
+    direction: DOWN
+- assertVisible: "Questions et réponses lues à voix haute.*"
+- tapOn: "Réviser en écoutant"
+# Accueil : les écouteurs, le déroulé, le poids des données (ou la voix du téléphone) et le gros bouton
+- assertVisible: "Mettez vos écouteurs."
+- assertVisible: "Le site lit la question, vous laisse réfléchir, puis donne la réponse."
+- assertVisible: "(Environ .* Mo de données.*|La voix de votre téléphone lit les questions.*)"
+- assertVisible: "Vitesse de lecture :"
+# Le son ne démarre qu'après un geste : « Commencer l'écoute » (activé une fois les questions prêtes)
+- extendedWaitUntil:
+    visible: "Commencer l.écoute"
+    timeout: 10000
+- tapOn: "Commencer l.écoute"
+# Écran d'écoute : l'étiquette de la question reste visible, et les trois commandes
+- assertVisible: "(Question officielle|Mise en situation.*|Question d.entraînement.*)"
+- assertVisible: "Répéter"
+- assertVisible: "Pause"
+- assertVisible: "Suivante"
+- tapOn: "Pause"
+- assertVisible: "Reprendre"
+- assertVisible: "En pause."
+- tapOn: "Reprendre"
+- assertVisible: "Pause"
+- tapOn: "Répéter"
+- assertVisible: "Écoutez la question."
+- tapOn: "Suivante"
+- assertVisible: "Répéter"
+# Depuis une fiche, le même mode sur le thème de la fiche
+- openLink: http://localhost:3001/fiches/devise-et-symboles-de-la-republique
+# Le lien est en bas d'une fiche longue (points clés, mini-quiz, mots du thème) : on laisse plus de temps au défilement.
+- scrollUntilVisible:
+    element: "Réviser ce thème en écoutant"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Réviser ce thème en écoutant"
+- assertVisible: "Thème : Principes et valeurs de la République.*"

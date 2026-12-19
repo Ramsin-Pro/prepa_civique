@@ -72,7 +72,9 @@ adminRouter.get('/dashboard', async (req, res) => {
     });
   }
   if (config.paymentProvider !== 'stripe') alerts.push({ level: 'warning', message: 'Paiement : aucune clé Stripe configurée (paiement simulé en développement).' });
-  if (!config.mail.host) alerts.push({ level: 'warning', message: 'Emails : aucun serveur SMTP configuré, les emails ne partent pas.' });
+  if (!config.mail.host && !config.mail.resendApiKey && !config.mail.brevoApiKey) {
+    alerts.push({ level: 'warning', message: 'Emails : ni Resend, ni Brevo, ni serveur SMTP configuré, les emails ne partent pas.' });
+  }
   if (!speechConfigured()) alerts.push({ level: 'warning', message: 'Voix Rémy : Azure Speech n’est pas configuré, la voix du navigateur est utilisée.' });
   if (config.contentPreview) alerts.push({ level: 'warning', message: 'Aperçu du contenu activé : les contenus « à relire » sont visibles. À désactiver en production.' });
 

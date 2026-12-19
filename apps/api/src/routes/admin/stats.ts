@@ -4,8 +4,8 @@ import { toCsv } from '../../admin/csv.js';
 import { prisma } from '../../db.js';
 import { HttpError } from '../../http/errors.js';
 
-// Statistiques (A08) : audience, entonnoir visite → entraînement → inscription → achat, conversion par parcours
-// et par canal, questions les plus difficiles. Sans traceur : compteurs internes uniquement.
+// Statistiques (A08) : audience, entonnoir visite → entraînement → inscription → achat, entonnoir du compte (P1-5),
+// retour des visiteurs, conversion par parcours et par canal, questions les plus difficiles. Sans traceur : compteurs internes uniquement.
 export const adminStatsRouter = Router();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,7 +19,83 @@ const EVENT_TYPES = [
   'signup',
   'checkout_start',
   'purchase',
+  'series_start',
+  'series_first_answer',
+  'series_finish',
+  'trial_start',
+  'account_wall_view',
+  'account_wall_click',
+  'signup_start',
+  'email_confirmed',
+  'return_day',
 ] as const;
+
+// Retour des visiteurs (brainstorm du 21/11/2026, section 9) : chaque appareil envoie une fois « j1 » (premier jour),
+// puis une fois « j2-7 » s'il revient entre le 2e et le 7e jour, et une fois « j8-30 » entre le 8e et le 30e jour.
+// Sans empreinte : un événement est un appareil, et les compter donne des visiteurs distincts par tranche.
+const RETURN_DAY_PLACES = { j1: 'firstDay', 'j2-7': 'week', 'j8-30': 'month' } as const;
+
+// Entonnoir du compte (audit conversion du 21/11/2026, P1-5), dans l'ordre du parcours : visite, essai sans compte,
+// invitation à créer un compte vue puis cliquée, formulaire affiché, compte créé, adresse confirmée, paiement, achat.
+const ACCOUNT_FUNNEL = [
+  'visit',
+  'trial_start',
+  'account_wall_view',
+  'account_wall_click',
+  'signup_start',
+  'signup',
+  'email_confirmed',
+  'checkout_start',
+  'purchase',
+] as const;
+const ACCOUNT_WALL_EVENTS = ['account_wall_view', 'account_wall_click'];
+
+/**
+ * Personnes distinctes par jour, additionnées sur la période, par type (et par lieu pour l'invitation à créer un compte).
+ * Un événement sans empreinte (visiteur qui n'a pas encore le cookie « visiteur ») compte pour une personne : sans cela,
+ * la visite ou l'inscription d'un nouveau venu ne compterait pas du tout.
+ */
+async function accountFunnel(from: Date, to: Date) {
+  const [steps, places] = await Promise.all([
+    prisma.$queryRaw<{ type: string; people: bigint }[]>`
+      SELECT type, SUM(people)::bigint AS people FROM (
+        SELECT day, type, COUNT(DISTINCT learner_key) + COUNT(*) FILTER (WHERE learner_key IS NULL) AS people
+        FROM analytics_events
+        WHERE day >= ${from}::date AND day <= ${to}::date AND type = ANY(${[...ACCOUNT_FUNNEL]}::text[])
+        GROUP BY day, type
+      ) per_day
+      GROUP BY type`,
+    prisma.$queryRaw<{ type: string; place: string; people: bigint }[]>`
+      SELECT type, place, SUM(people)::bigint AS people FROM (
+        SELECT day, type, place, COUNT(DISTINCT learner_key) + COUNT(*) FILTER (WHERE learner_key IS NULL) AS people
+        FROM analytics_events
+        WHERE day >= ${from}::date AND day <= ${to}::date AND type = ANY(${ACCOUNT_WALL_EVENTS}::text[]) AND place IS NOT NULL
+        GROUP BY day, type, place
+      ) per_day
+      GROUP BY type, place`,
+  ]);
+
+  const counts = new Map(steps.map((row) => [row.type, Number(row.people)]));
+  const funnel = ACCOUNT_FUNNEL.map((type, index) => {
+    const value = counts.get(type) ?? 0;
+    const next = ACCOUNT_FUNNEL[index + 1];
+    // Taux de passage vers la marche suivante (null pour la dernière, ou quand personne n'est arrivé à celle-ci).
+    return { type, people: value, nextRate: next && value > 0 ? (counts.get(next) ?? 0) / value : null };
+  });
+
+  const byPlace = new Map<string, { views: number; clicks: number }>();
+  for (const row of places) {
+    const entry = byPlace.get(row.place) ?? { views: 0, clicks: 0 };
+    if (row.type === 'account_wall_view') entry.views += Number(row.people);
+    else entry.clicks += Number(row.people);
+    byPlace.set(row.place, entry);
+  }
+  const wallByPlace = [...byPlace.entries()]
+    .map(([place, entry]) => ({ place, ...entry, clickRate: entry.views > 0 ? entry.clicks / entry.views : null }))
+    .sort((a, b) => b.views - a.views);
+
+  return { funnel, wallByPlace };
+}
 
 const rangeQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() });
 
@@ -57,20 +133,28 @@ adminStatsRouter.get('/', async (req, res) => {
     }),
   );
 
-  const [byPathRaw, signups, paidOrders, revenue, hardest, reported, activePremium, offerRaw] = await Promise.all([
+  // Agrégats calculés par la base : jamais une ligne par compte ou par commande, même sur deux ans.
+  const [byPathRaw, signupsByChannel, buyersByChannel, paidByPath, revenue, hardest, reported, activePremium, offerRaw, account, returnRaw] = await Promise.all([
     prisma.analyticsEvent.groupBy({
       by: ['pathCode', 'type'],
       where: { day: { gte: from, lte: to }, pathCode: { not: null } },
       _count: { _all: true },
     }),
-    prisma.user.findMany({
+    prisma.user.groupBy({
+      by: ['acquisitionChannel'],
       where: { createdAt: { gte: from, lt: toExclusive }, role: 'LEARNER' },
-      select: { acquisitionChannel: true, orders: { where: { status: 'PAID' }, select: { id: true }, take: 1 } },
+      _count: { _all: true },
     }),
-    prisma.order.findMany({
-      where: { status: 'PAID', paidAt: { gte: from, lt: toExclusive } },
-      select: { amountCents: true, user: { select: { path: { select: { code: true } }, acquisitionChannel: true } } },
+    prisma.user.groupBy({
+      by: ['acquisitionChannel'],
+      where: { createdAt: { gte: from, lt: toExclusive }, role: 'LEARNER', orders: { some: { status: 'PAID' } } },
+      _count: { _all: true },
     }),
+    prisma.$queryRaw<{ code: string | null; paid: bigint }[]>`
+      SELECT p.code AS code, COUNT(*)::bigint AS paid
+      FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN paths p ON p.id = u.path_id
+      WHERE o.status = 'PAID' AND o.paid_at >= ${from} AND o.paid_at < ${toExclusive}
+      GROUP BY p.code`,
     prisma.order.aggregate({ where: { status: 'PAID', paidAt: { gte: from, lt: toExclusive } }, _sum: { amountCents: true }, _count: { _all: true } }),
     // Questions les plus difficiles : taux de bonnes réponses le plus bas, avec assez de réponses pour être significatif.
     prisma.$queryRaw<{ id: number; reference: string; statement: string; attempts: bigint; correct: bigint }[]>`
@@ -88,7 +172,16 @@ adminStatsRouter.get('/', async (req, res) => {
       where: { day: { gte: from, lte: to }, type: { in: ['paywall_view', 'premium_click'] }, place: { not: null } },
       _count: { _all: true },
     }),
+    accountFunnel(from, to),
+    prisma.analyticsEvent.groupBy({
+      by: ['place'],
+      where: { day: { gte: from, lte: to }, type: 'return_day', place: { in: Object.keys(RETURN_DAY_PLACES) } },
+      _count: { _all: true },
+    }),
   ]);
+
+  const returnVisitors = { firstDay: 0, week: 0, month: 0 };
+  for (const group of returnRaw) returnVisitors[RETURN_DAY_PLACES[group.place as keyof typeof RETURN_DAY_PLACES]] = group._count._all;
 
   const byPath = new Map<string, Record<string, number>>();
   for (const group of byPathRaw) {
@@ -96,10 +189,10 @@ adminStatsRouter.get('/', async (req, res) => {
     entry[group.type] = group._count._all;
     byPath.set(group.pathCode!, entry);
   }
-  for (const order of paidOrders) {
-    const code = order.user.path?.code ?? 'sans-parcours';
+  for (const row of paidByPath) {
+    const code = row.code ?? 'sans-parcours';
     const entry = byPath.get(code) ?? {};
-    entry.paid = (entry.paid ?? 0) + 1;
+    entry.paid = (entry.paid ?? 0) + Number(row.paid);
     byPath.set(code, entry);
   }
 
@@ -112,11 +205,16 @@ adminStatsRouter.get('/', async (req, res) => {
   }
 
   const byChannel = new Map<string, { signups: number; buyers: number }>();
-  for (const user of signups) {
-    const channel = user.acquisitionChannel ?? 'direct';
+  for (const group of signupsByChannel) {
+    const channel = group.acquisitionChannel ?? 'direct';
     const entry = byChannel.get(channel) ?? { signups: 0, buyers: 0 };
-    entry.signups += 1;
-    if (user.orders.length > 0) entry.buyers += 1;
+    entry.signups += group._count._all;
+    byChannel.set(channel, entry);
+  }
+  for (const group of buyersByChannel) {
+    const channel = group.acquisitionChannel ?? 'direct';
+    const entry = byChannel.get(channel) ?? { signups: 0, buyers: 0 };
+    entry.buyers += group._count._all;
     byChannel.set(channel, entry);
   }
 
@@ -136,6 +234,9 @@ adminStatsRouter.get('/', async (req, res) => {
     offerByPlace: [...byPlace.entries()]
       .map(([place, counts]) => ({ place, ...counts, clickRate: counts.views > 0 ? counts.clicks / counts.views : null }))
       .sort((a, b) => b.views - a.views),
+    accountFunnel: account.funnel,
+    accountWallByPlace: account.wallByPlace,
+    returnVisitors,
     byChannel: [...byChannel.entries()]
       .map(([channel, counts]) => ({ channel, ...counts, conversion: counts.signups > 0 ? counts.buyers / counts.signups : null }))
       .sort((a, b) => b.signups - a.signups),

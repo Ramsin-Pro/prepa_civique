@@ -1,7 +1,9 @@
 import { randomInt } from 'node:crypto';
+import { z } from 'zod';
 import { prisma } from '../db.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { HttpError } from '../http/errors.js';
+import { accessEnd, lockEntitlements } from '../premium/access.js';
 
 // Associations et structures : packs de places. Une place = un accès Premium pour la personne qui l'active
 // avec le code d'invitation de la structure. La structure gère ses places ; la personne garde la main sur ses données.
@@ -17,6 +19,18 @@ export function newInviteCode(): string {
 }
 
 export const normalizeCode = (code: string) => code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/**
+ * Champ d'une ligne d'une structure (nom, ville, contact, numéro) : sans saut de ligne ni caractère de contrôle. Le nom
+ * de la structure est repris dans l'objet des emails envoyés au coordinateur et dans ceux envoyés à ses membres.
+ */
+export const oneLine = (min: number, max: number, message?: string) =>
+  z
+    .string()
+    .trim()
+    .min(min, message)
+    .max(max)
+    .regex(/^[^\p{Cc}]*$/u, 'Ce champ doit tenir sur une seule ligne.');
 
 /** Email masqué montré à la structure sans accord de partage : de quoi reconnaître une personne, pas de quoi la contacter. */
 export function maskEmail(email: string): string {
@@ -75,12 +89,8 @@ export async function joinOrganization(userId: string, code: string, shareProgre
         if (!license) throw new HttpError(409, 'no_seat_left', `Il n’y a plus de place disponible chez ${organization.name}. Prévenez la structure.`);
 
         // Un accès encore actif (pass acheté, par exemple) est prolongé plutôt que remplacé.
-        const current = await tx.entitlement.findFirst({
-          where: { userId, revokedAt: null, expiresAt: { gt: now } },
-          orderBy: { expiresAt: 'desc' },
-          select: { expiresAt: true },
-        });
-        const expiresAt = new Date((current?.expiresAt ?? now).getTime() + license.seatDays * DAY_MS);
+        await lockEntitlements(tx, [userId]);
+        const expiresAt = new Date((await accessEnd(tx, userId, now)).getTime() + license.seatDays * DAY_MS);
         const entitlement = await tx.entitlement.create({ data: { userId, startsAt: now, expiresAt } });
         await tx.organizationMember.create({
           data: {
@@ -147,6 +157,9 @@ export function shiftAfterRevocations(revoked: readonly Period[], others: readon
  */
 export async function revokeEntitlements(tx: Tx, ids: readonly number[], now = new Date()) {
   if (ids.length === 0) return;
+  // Personnes concernées verrouillées d'abord (lockEntitlements) : un pass confirmé pendant la révocation est vu, et avancé.
+  const owners = await tx.entitlement.findMany({ where: { id: { in: [...ids] } }, select: { userId: true } });
+  await lockEntitlements(tx, owners.map((owner) => owner.userId));
   const revoked = await tx.entitlement.updateManyAndReturn({
     where: { id: { in: [...ids] }, revokedAt: null },
     data: { revokedAt: now },

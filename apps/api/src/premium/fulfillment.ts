@@ -4,6 +4,8 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { sendMail } from '../mail/mailer.js';
 import { organizationPackMail, purchaseMail } from '../mail/templates.js';
 import { addLicense, revokeEntitlements } from '../organizations/service.js';
+import { accessEnd, lockEntitlements } from './access.js';
+import { guaranteeDeadline, guaranteeUsed } from './guarantee.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Délai par défaut pour activer les places d'un pack, si la formule ne le précise pas.
@@ -51,13 +53,13 @@ export async function fulfillOrder(orderId: string, providerPaymentId?: string |
       return { ...base, kind: 'organization' as const, organization: order.organization, license };
     }
 
-    const current = await tx.entitlement.findFirst({
-      where: { userId: order.userId, revokedAt: null, expiresAt: { gt: now } },
-      orderBy: { expiresAt: 'desc' },
-    });
-    const expiresAt = new Date((current?.expiresAt ?? now).getTime() + order.plan.durationDays * DAY_MS);
+    // Deux pass du même compte confirmés au même instant : le second attend le premier, puis s'ajoute à sa fin.
+    await lockEntitlements(tx, [order.userId]);
+    const expiresAt = new Date((await accessEnd(tx, order.userId, now)).getTime() + order.plan.durationDays * DAY_MS);
     await tx.entitlement.create({ data: { userId: order.userId, orderId: order.id, startsAt: now, expiresAt } });
-    return { ...base, kind: 'individual' as const, expiresAt };
+    // Garantie « satisfait ou remboursé » : rappelée dans l'email seulement si le compte ne l'a pas déjà utilisée.
+    const refundableUntil = (await guaranteeUsed(order.userId, tx)) ? null : guaranteeDeadline(now);
+    return { ...base, kind: 'individual' as const, expiresAt, refundableUntil };
   });
 
   if (result?.kind === 'organization' && result.organization.status === 'SUSPENDED') {
@@ -76,7 +78,9 @@ export async function fulfillOrder(orderId: string, providerPaymentId?: string |
       }),
     );
   } else if (result) {
-    await sendMail(purchaseMail(result.email, { planName: result.planName, amount: result.amount, expiresAt: result.expiresAt, orderId }));
+    await sendMail(
+      purchaseMail(result.email, { planName: result.planName, amount: result.amount, expiresAt: result.expiresAt, orderId, refundableUntil: result.refundableUntil }),
+    );
   }
   if (result) await track('purchase', { learnerKey: `user:${result.userId}` });
   return result !== null;
@@ -99,21 +103,29 @@ export async function markRefunded(
   log: { action: string; details?: Prisma.InputJsonValue } = { action: 'order.refund' },
 ) {
   const now = new Date();
-  const refunded = await prisma.$transaction(async (tx) => {
-    const updated = await tx.order.updateMany({ where: { id: orderId, status: 'PAID' }, data: { status: 'REFUNDED', refundedAt: now } });
-    if (updated.count === 0) return false;
-    const entitlement = await tx.entitlement.findUnique({ where: { orderId }, select: { id: true } });
-    const license = await tx.organizationLicense.findUnique({
-      where: { orderId },
-      select: { id: true, members: { where: { removedAt: null }, select: { entitlementId: true } } },
-    });
-    if (license) {
-      await tx.organizationLicense.update({ where: { id: license.id }, data: { revokedAt: now } });
-      await tx.organizationMember.updateMany({ where: { licenseId: license.id, removedAt: null }, data: { removedAt: now } });
-    }
-    await revokeEntitlements(tx, [...(entitlement ? [entitlement.id] : []), ...(license?.members.map((member) => member.entitlementId) ?? [])], now);
-    return true;
-  });
+  const refunded = await prisma.$transaction((tx) => refundInTransaction(tx, orderId, now));
   if (refunded) await audit(actorId, log.action, 'order', orderId, log.details);
   return refunded;
+}
+
+/**
+ * Cœur de markRefunded, dans la transaction de l'appelant : la commande payée passe en remboursée et ce qu'elle ouvrait
+ * est révoqué. Renvoie false, sans rien changer, si la commande n'est plus payée (déjà remboursée, contestée…).
+ * Utilisé seul par la garantie « satisfait ou remboursé », qui doit retirer l'accès dans la même transaction que ses
+ * vérifications.
+ */
+export async function refundInTransaction(tx: Prisma.TransactionClient, orderId: string, now: Date) {
+  const updated = await tx.order.updateMany({ where: { id: orderId, status: 'PAID' }, data: { status: 'REFUNDED', refundedAt: now } });
+  if (updated.count === 0) return false;
+  const entitlement = await tx.entitlement.findUnique({ where: { orderId }, select: { id: true } });
+  const license = await tx.organizationLicense.findUnique({
+    where: { orderId },
+    select: { id: true, members: { where: { removedAt: null }, select: { entitlementId: true } } },
+  });
+  if (license) {
+    await tx.organizationLicense.update({ where: { id: license.id }, data: { revokedAt: now } });
+    await tx.organizationMember.updateMany({ where: { licenseId: license.id, removedAt: null }, data: { removedAt: now } });
+  }
+  await revokeEntitlements(tx, [...(entitlement ? [entitlement.id] : []), ...(license?.members.map((member) => member.entitlementId) ?? [])], now);
+  return true;
 }

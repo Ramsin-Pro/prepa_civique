@@ -19,8 +19,11 @@ name: Rejoindre sa structure avec le code d'invitation
 - assertVisible: "Association · Lyon.*"
 - tapOn: "Créer mon compte gratuit"
 - assertVisible: "Créer un compte"
+# Compte jetable en @exemple.test (local seulement). Inscription allégée (décision n° 31) : la personne est connectée
+# tout de suite et revient sur la page de sa structure ; la place s'active après la confirmation de l'adresse.
+- evalScript: ${output.email = 'structure-14-' + Date.now() + '@exemple.test'}
 - tapOn: "Adresse email"
-- inputRandomEmail
+- inputText: ${output.email}
 - tapOn: "Mot de passe"
 - inputRandomText:
     length: 16
@@ -29,4 +32,6 @@ name: Rejoindre sa structure avec le code d'invitation
     element: "Créer mon compte"
     direction: DOWN
 - tapOn: "Créer mon compte"
-- assertVisible: "Vérifiez votre boîte mail."
+- assertVisible: "Votre compte est prêt."
+- assertVisible: "Rejoindre Association de démonstration"
+- assertVisible: "Confirmez d’abord votre adresse email.*"

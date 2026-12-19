@@ -51,6 +51,8 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3001}
       # Chiffre les secrets de double authentification et les empreintes des statistiques.
       APP_SECRET: ${APP_SECRET:?Définissez APP_SECRET dans .env (au moins 32 caractères aléatoires)}
+      # Secret partagé avec le site (proxy Next) : l'API refuse de démarrer en production sans lui.
+      PROXY_SECRET: ${PROXY_SECRET:-}
       # Brouillons visibles uniquement si .env le demande (développement). Jamais en production.
       CONTENT_PREVIEW: ${CONTENT_PREVIEW:-false}
       # Double authentification du back-office : obligatoire sauf si .env la désactive (développement).
@@ -72,8 +74,9 @@ services:
       AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
       # Page publique d'avis (Google, Trustpilot…), proposée après un examen réussi. Vide : rien n'est proposé.
       REVIEW_URL: ${REVIEW_URL:-}
-      FREE_QUESTIONS_PER_TOPIC: ${FREE_QUESTIONS_PER_TOPIC:-10}
+      FREE_QUESTIONS_PER_TOPIC: ${FREE_QUESTIONS_PER_TOPIC:-20}
       FREE_EXAMS: ${FREE_EXAMS:-1}
+      ANONYMOUS_TRIAL_QUESTIONS: ${ANONYMOUS_TRIAL_QUESTIONS:-40}
     depends_on:
       db:
         condition: service_healthy
@@ -100,6 +103,7 @@ services:
     logging: *logging
     environment:
       API_INTERNAL_URL: http://api:4000
+      PROXY_SECRET: ${PROXY_SECRET:-}
       # Adresse publique : plan du site, données structurées, liens de partage.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3001}
     depends_on:

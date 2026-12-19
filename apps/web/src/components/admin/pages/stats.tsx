@@ -15,6 +15,11 @@ type Stats = {
   byPath: ({ pathCode: string } & Record<string, number | string>)[];
   byChannel: { channel: string; signups: number; buyers: number; conversion: number | null }[];
   offerByPlace: { place: string; views: number; clicks: number; clickRate: number | null }[];
+  /** Entonnoir du compte (P1-5) : personnes distinctes par jour à chaque marche, taux de passage à la suivante. */
+  accountFunnel: { type: string; people: number; nextRate: number | null }[];
+  accountWallByPlace: { place: string; views: number; clicks: number; clickRate: number | null }[];
+  /** Retour des visiteurs : appareils venus pour la première fois, revenus dans la semaine, revenus dans le mois. */
+  returnVisitors: { firstDay: number; week: number; month: number };
   hardestQuestions: { id: number; reference: string; statement: string; attempts: number; successRate: number }[];
   mostReported: { id?: number; reference?: string; statement?: string; openReports: number }[];
 };
@@ -29,13 +34,31 @@ const METRICS = [
   { type: 'signup', label: 'Inscriptions' },
   { type: 'checkout_start', label: 'Paiements commencés' },
   { type: 'purchase', label: 'Achats' },
+  { type: 'series_start', label: 'Séries commencées' },
+  { type: 'series_first_answer', label: 'Séries avec une première réponse' },
+  { type: 'series_finish', label: 'Séries terminées' },
+  { type: 'trial_start', label: 'Essais commencés sans compte' },
+  { type: 'account_wall_view', label: 'Invitation à créer un compte vue' },
+  { type: 'account_wall_click', label: 'Clics sur « Créer mon compte gratuit »' },
+  { type: 'signup_start', label: 'Formulaire d’inscription affiché' },
+  { type: 'email_confirmed', label: 'Adresses email confirmées' },
+  { type: 'return_day', label: 'Retour des visiteurs (jour 1, semaine et mois)' },
 ] as const;
+
+const metricLabel = (type: string) => METRICS.find((entry) => entry.type === type)?.label ?? type;
 
 const OFFER_PLACES: Record<string, string> = {
   quiz: 'Fin d’une série d’entraînement',
   'resultat-examen': 'Résultat de l’examen blanc gratuit',
   'examen-blanc': 'Page Examen blanc',
   accueil: 'Accueil',
+};
+
+/** Ce qui amène l'invitation à créer un compte (prop `reason` du mur, côté site). */
+const WALL_PLACES: Record<string, string> = {
+  trial: 'Fin de l’essai sans compte',
+  exam: 'Examen blanc',
+  listen: 'Révision à l’écoute',
 };
 
 const PRESETS = [7, 30, 90];
@@ -112,6 +135,14 @@ export function StatsAdmin() {
             <Funnel totals={stats.data.totals} purchases={stats.data.revenue.orders} />
           </Card>
 
+          <Card title="Entonnoir du compte">
+            <AccountFunnel steps={stats.data.accountFunnel} />
+          </Card>
+
+          <Card title="Retour des visiteurs">
+            <ReturnVisitors counts={stats.data.returnVisitors} />
+          </Card>
+
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-texte text-[1.125rem] font-bold tracking-normal">Activité par jour</h2>
@@ -184,6 +215,36 @@ export function StatsAdmin() {
               )}
             </Card>
 
+            <Card title="Où l’invitation à créer un compte est vue">
+              <TableWrap>
+                <table className={tableClasses}>
+                  <thead>
+                    <tr>
+                      <th className={thClasses}>Endroit</th>
+                      <th className={`${thClasses} text-right`}>Vue</th>
+                      <th className={`${thClasses} text-right`}>Clic « Créer mon compte »</th>
+                      <th className={`${thClasses} text-right`}>Taux de clic</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {/* Les trois endroits toujours affichés, même sans donnée : un zéro se lit aussi. */}
+                    {Object.entries(WALL_PLACES).map(([place, label]) => {
+                      const row = stats.data!.accountWallByPlace.find((entry) => entry.place === place);
+                      return (
+                        <tr key={place}>
+                          <td className={tdClasses}>{label}</td>
+                          <td className={`${tdClasses} text-right tabular-nums`}>{number(row?.views ?? 0)}</td>
+                          <td className={`${tdClasses} text-right tabular-nums`}>{number(row?.clicks ?? 0)}</td>
+                          <td className={`${tdClasses} text-right tabular-nums`}>{percent(row?.clickRate ?? null)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </TableWrap>
+              <p className="mt-2 text-petit text-encre-doux">Personnes distinctes par jour, additionnées sur la période.</p>
+            </Card>
+
             <Card title="Par canal d’arrivée (inscriptions de la période)">
               <TableWrap>
                 <table className={tableClasses}>
@@ -252,7 +313,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
     <div className="rounded-carte border border-ligne bg-white p-4 shadow-carte">
       <dt className="text-petit text-encre-doux">{label}</dt>
       <dd className="mt-1 text-[1.75rem] font-bold leading-tight">{value}</dd>
-      {hint && <dd className="text-xs text-encre-doux">{hint}</dd>}
+      {hint && <dd className="text-petit text-encre-doux">{hint}</dd>}
     </div>
   );
 }
@@ -295,8 +356,82 @@ function Funnel({ totals, purchases }: { totals: Totals; purchases: number }) {
           );
         })}
       </ol>
-      <p className="mt-3 text-xs text-encre-doux">
+      <p className="mt-3 text-petit text-encre-doux">
         « Personnes qui s’entraînent » additionne les personnes distinctes de chaque jour : une personne venue trois jours compte trois fois.
+      </p>
+    </>
+  );
+}
+
+/**
+ * Entonnoir du compte (audit conversion, P1-5) : à chaque marche, les personnes distinctes par jour additionnées sur la
+ * période, et la part qui passe à la marche suivante. Même dessin que l'entonnoir ci-dessus.
+ */
+function AccountFunnel({ steps }: { steps: Stats['accountFunnel'] }) {
+  const max = Math.max(1, ...steps.map((step) => step.people));
+
+  return (
+    <>
+      <ol className="grid gap-3">
+        {steps.map((step, index) => {
+          const label = metricLabel(step.type);
+          const last = index === steps.length - 1;
+          // Marches qui ne s'emboîtent pas toujours (compte créé sans passer par l'invitation, achat des jours plus tard) :
+          // au-delà de 100 %, le taux n'a pas de sens.
+          const rate = step.nextRate !== null && step.nextRate <= 1 ? step.nextRate : null;
+          return (
+            <li key={step.type} className="grid gap-1 sm:grid-cols-[15rem_1fr] sm:items-center sm:gap-3">
+              <span className="text-petit">{label}</span>
+              <span className="flex items-center gap-2" title={`${label} : ${number(step.people)}`}>
+                <span
+                  aria-hidden="true"
+                  className="h-4 rounded-r-[4px] bg-[var(--color-graphe)]"
+                  style={{ width: `${Math.max((step.people / max) * 100, step.people > 0 ? 0.6 : 0)}%` }}
+                />
+                <span className="whitespace-nowrap text-petit">
+                  <strong>{number(step.people)}</strong>
+                  {!last && <span className="text-encre-doux"> · {percent(rate)} vers la marche suivante</span>}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 text-petit text-encre-doux">
+        Personnes distinctes par jour, additionnées sur la période ; un visiteur qui n’a pas encore le cookie « visiteur » compte à
+        chaque événement. Les essais sans compte, l’invitation, le formulaire et la confirmation de l’email sont mesurés depuis le
+        21 novembre 2026.
+      </p>
+    </>
+  );
+}
+
+/**
+ * Retour des visiteurs (brainstorm du 21/11/2026, section 9) : chaque appareil est compté une fois par tranche, d'après
+ * la date de sa première visite gardée dans le navigateur. La part revenue se rapporte aux visiteurs du jour 1 de la
+ * même période : une indication, puisque certains revenants ont fait leur première visite avant la période.
+ */
+function ReturnVisitors({ counts }: { counts: Stats['returnVisitors'] }) {
+  const share = (value: number) => (counts.firstDay > 0 && value <= counts.firstDay ? value / counts.firstDay : null);
+  const items = [
+    { label: 'Visiteurs du jour 1', value: counts.firstDay, hint: 'première visite sur cet appareil' },
+    { label: 'Revenus dans la semaine', value: counts.week, hint: `entre le 2e et le 7e jour · ${percent(share(counts.week))} des visiteurs du jour 1` },
+    { label: 'Revenus dans le mois', value: counts.month, hint: `entre le 8e et le 30e jour · ${percent(share(counts.month))} des visiteurs du jour 1` },
+  ];
+  return (
+    <>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {items.map((item) => (
+          <div key={item.label} className="rounded-carte border border-ligne p-4">
+            <dt className="text-petit text-encre-doux">{item.label}</dt>
+            <dd className="mt-1 text-[1.75rem] font-bold leading-tight tabular-nums">{number(item.value)}</dd>
+            <dd className="text-petit text-encre-doux">{item.hint}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-petit text-encre-doux">
+        Un appareil compte une fois par tranche, sans identifiant : le navigateur garde la date de sa première visite et
+        n’envoie que la tranche. Mesuré depuis le 21 novembre 2026.
       </p>
     </>
   );
@@ -315,7 +450,7 @@ function DailyColumns({ days, label }: { days: { day: string; events: number; le
   return (
     <div className="mt-4">
       <div className="grid grid-cols-[3rem_1fr] gap-2">
-        <div className="relative h-48 text-right text-xs text-encre-doux tabular-nums" aria-hidden="true">
+        <div className="relative h-48 text-right text-petit text-encre-doux tabular-nums" aria-hidden="true">
           {ticks.map((tick) => (
             <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: `${100 - (tick / top) * 100}%` }}>
               {compact(tick)}
@@ -346,9 +481,9 @@ function DailyColumns({ days, label }: { days: { day: string; events: number; le
                 {active === index && (
                   <span
                     role="tooltip"
-                    className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-md border border-ligne bg-white px-2.5 py-1.5 text-xs shadow-carte ${index > days.length / 2 ? 'right-0' : 'left-0'}`}
+                    className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-md border border-ligne bg-white px-2.5 py-1.5 text-petit shadow-carte ${index > days.length / 2 ? 'right-0' : 'left-0'}`}
                   >
-                    <strong className="block text-[0.875rem] text-encre">{number(day.events)}</strong>
+                    <strong className="block text-petit text-encre">{number(day.events)}</strong>
                     <span className="text-encre-doux">
                       {shortDate(day.day)} · {number(day.learners)} personne{day.learners > 1 ? 's' : ''}
                     </span>
@@ -359,7 +494,7 @@ function DailyColumns({ days, label }: { days: { day: string; events: number; le
           </ol>
         </div>
       </div>
-      <div className="ml-[3.5rem] mt-1 flex gap-[2px] text-xs text-encre-doux" aria-hidden="true">
+      <div className="ml-[3.5rem] mt-1 flex gap-[2px] text-petit text-encre-doux" aria-hidden="true">
         {days.map((day, index) => (
           <span key={day.day} className="min-w-0 flex-1 overflow-visible whitespace-nowrap">
             {index % labelEvery === 0 ? shortDate(day.day) : ''}

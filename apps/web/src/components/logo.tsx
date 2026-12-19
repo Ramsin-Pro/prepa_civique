@@ -24,7 +24,7 @@ export function Logo() {
       <LogoMark />
       <span className="leading-none">
         <span className="block font-titre text-[1.375rem] font-semibold">{site.name}</span>
-        <span className="mt-1 hidden text-xs text-encre-doux sm:block">{site.tagline}</span>
+        <span className="mt-1 hidden text-petit text-encre-doux sm:block">{site.tagline}</span>
       </span>
     </span>
   );

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
 import { apiGet, getMe } from '@/lib/api';
 import { defaultPathStyle, pathStyle } from '@/lib/labels';
 import { pageMetadata } from '@/lib/seo';
 import type { PathSummary } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata = pageMetadata({
   title: 'Choisir mon parcours',
@@ -21,7 +21,7 @@ export default async function PathsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
-      <Eyebrow>Les parcours</Eyebrow>
+      <Breadcrumbs items={[{ name: 'Les parcours', href: '/parcours' }]} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.75rem]">Quelle démarche préparez-vous ?</h1>
       <p className="mt-3 max-w-2xl text-encre-doux">
         Chaque parcours prépare à une mention de l’examen civique. Vous pourrez en changer à tout moment
@@ -39,8 +39,8 @@ export default async function PathsPage() {
           return (
             <article key={path.code} className={`flex flex-col gap-3 rounded-carte border border-t-[6px] border-ligne bg-white p-6 shadow-carte ${style.stripe}`}>
               <span className="flex flex-wrap gap-2">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${style.badge}`}>{path.active ? 'Disponible' : 'Bientôt'}</span>
-                {chosen && <span className="rounded-full bg-sapin-50 px-2.5 py-0.5 text-xs font-bold text-sapin-700">Votre parcours</span>}
+                <span className={`rounded-full px-2.5 py-0.5 text-petit font-bold ${style.badge}`}>{path.active ? 'Disponible' : 'Bientôt'}</span>
+                {chosen && <span className="rounded-full bg-sapin-50 px-2.5 py-0.5 text-petit font-bold text-sapin-700">Votre parcours</span>}
               </span>
               <h2 className="text-[1.375rem] leading-snug">{path.title}</h2>
               <p className="text-petit text-encre-doux">{path.description}</p>

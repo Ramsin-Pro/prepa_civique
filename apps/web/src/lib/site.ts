@@ -14,8 +14,17 @@ export const site = {
  * (voir content/pages/mentions-legales.md) avant la mise en ligne.
  */
 export const seller = {
-  name: '[À COMPLÉTER : raison sociale]',
-  address: '[À COMPLÉTER : adresse du siège]',
-  registration: '[À COMPLÉTER : RCS et SIREN]',
-  vat: '[À COMPLÉTER : numéro de TVA ou mention de franchise]',
+  name: 'RAMSIN (SAS)',
+  address: '27 rue des Frères Lumière, 94260 Fresnes',
+  registration: 'RCS Créteil 941 420 408 · SIRET 941 420 408 00010',
+  vat: 'TVA intracommunautaire FR21 941 420 408',
+};
+
+/**
+ * Hébergeurs, cités dans les mentions légales et sur la page « Qui sommes-nous ». Adresses relevées sur leurs pages
+ * officielles le 21/11/2026 (politique de confidentialité de Vercel, avenant RGPD de Railway).
+ */
+export const hosts = {
+  site: { name: 'Vercel Inc.', address: '440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis', contact: 'privacy@vercel.com', region: 'Paris (France)' },
+  api: { name: 'Railway Corporation', address: '548 Market St PMB 68956, San Francisco, CA 94104, États-Unis', contact: 'privacy@railway.com' },
 };

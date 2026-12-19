@@ -1,0 +1,5 @@
+# Le sous-scénario de connexion (_connexion-apprenant.yaml) ne se lance pas seul : il est appelé par runFlow.
+flows:
+  - "*"
+excludeTags:
+  - sous-scenario

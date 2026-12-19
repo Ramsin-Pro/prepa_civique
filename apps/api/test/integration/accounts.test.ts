@@ -21,13 +21,17 @@ afterAll(async () => {
 const newEmail = () => `${randomUUID().slice(0, 10)}@inscription.test`;
 
 describe('inscription et confirmation', () => {
-  it('répond pareil pour une nouvelle adresse et pour une adresse déjà inscrite', async () => {
+  it('connecte une nouvelle adresse ; une adresse déjà inscrite reçoit la réponse générique, sans session', async () => {
     const email = newEmail();
     const first = await request(app).post('/api/auth/register').send({ email, password: PASSWORD, acceptTerms: true });
     const again = await request(app).post('/api/auth/register').send({ email, password: PASSWORD, acceptTerms: true });
-    expect(first.status).toBe(202);
+    // Différence observable acceptée (décision n° 31) : nouvelle adresse = connectée, adresse existante = message générique.
+    expect(first.status).toBe(201);
+    expect(first.body).toEqual({ status: 'signed_in', emailVerified: false });
+    expect(String(first.headers['set-cookie'] ?? '')).toContain('session=');
     expect(again.status).toBe(202);
-    expect(again.body).toEqual(first.body);
+    expect(again.body).toEqual({ status: 'accepted', message: 'Si l’adresse est valide, vous allez recevoir un email.' });
+    expect(String(again.headers['set-cookie'] ?? '')).not.toContain('session=');
     // La personne déjà inscrite est prévenue par email, sans que la page ne le révèle.
     expect(outbox.filter((mail) => mail.to === email).map((mail) => mail.subject)).toEqual([
       'Confirmez votre adresse email',
@@ -40,17 +44,19 @@ describe('inscription et confirmation', () => {
     expect(res.status).toBe(400);
   });
 
-  it('refuse la connexion avant la confirmation ; le lien confirme l’adresse sans connecter', async () => {
+  it('connecte avant la confirmation ; le lien confirme l’adresse sans connecter un autre navigateur', async () => {
     const email = newEmail();
     await request(app).post('/api/auth/register').send({ email, password: PASSWORD, acceptTerms: true, marketingConsent: true, channel: 'TikTok' });
 
-    const early = await request(app).post('/api/auth/login').send({ email, password: PASSWORD });
-    expect(early.status).toBe(403);
-    expect(early.body.error.code).toBe('email_not_verified');
+    // Un compte non confirmé se connecte : le site affiche le bandeau de confirmation.
+    const early = request.agent(app);
+    expect((await early.post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(200);
+    expect((await early.get('/api/auth/me')).body.user).toMatchObject({ email, emailVerified: false });
 
     const agent = request.agent(app);
     const verified = await agent.post('/api/auth/verify-email').send({ token: lastToken(email) });
     expect(verified.status).toBe(200);
+    expect(verified.body).toEqual({ ok: true, signedIn: false });
     // Quelqu'un a pu s'inscrire avec l'adresse d'une autre personne : le lien n'ouvre pas de session, le mot de passe reste exigé.
     expect(String(verified.headers['set-cookie'] ?? '')).not.toContain('session=');
     expect((await agent.get('/api/auth/me')).body.user).toBeNull();
@@ -58,6 +64,8 @@ describe('inscription et confirmation', () => {
 
     const me = await agent.get('/api/auth/me');
     expect(me.body.user).toMatchObject({ email, emailVerified: true, marketingConsent: true, staff: false, premium: { active: false } });
+    // La session ouverte avant la confirmation voit aussi l'adresse confirmée.
+    expect((await early.get('/api/auth/me')).body.user).toMatchObject({ emailVerified: true });
 
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
     expect(user.acquisitionChannel).toBe('tiktok');

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Eyebrow } from '@/components/eyebrow';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ApiError, apiGet } from '@/lib/api';
 import type { ContentPage } from '@/lib/content';
 import { frenchDateFormat } from '@/lib/labels';
@@ -41,13 +41,13 @@ export async function contentPageMetadata(slug: string, fallbackTitle: string): 
  * Page éditoriale gérée dans le back-office (A05) : FAQ et pages légales. En production, seule une page
  * publiée après relecture s'affiche ; sinon, la page n'existe pas encore (404).
  */
-export async function ContentPageView({ slug, eyebrow }: { slug: string; eyebrow: string }) {
+export async function ContentPageView({ slug }: { slug: string; eyebrow?: string }) {
   const page = await loadPage(slug);
   if (!page) notFound();
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
-      <Eyebrow>{eyebrow}</Eyebrow>
+      <Breadcrumbs items={[{ name: page.title, href: `/${slug}` }]} structuredData={!page.inReview} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.5rem]">{page.title}</h1>
       <p className="mt-2 text-petit text-encre-doux">Mise à jour le {dateFormat.format(new Date(page.updatedAt))}</p>
       {page.inReview && (

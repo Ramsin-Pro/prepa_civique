@@ -22,7 +22,7 @@ export function InvitationCodeForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={submit} noValidate className="grid gap-4">
       <Field
         label="Code d’invitation"
         hint="8 caractères, par exemple K7MP4XQ2. Les espaces et les tirets ne comptent pas."

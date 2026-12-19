@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/espace', '/paiement', '/api/', '/confirmer-email', '/reinitialiser-mot-de-passe', '/examen-blanc/', '/rejoindre', '/associations/commande'],
+      disallow: ['/admin', '/espace', '/paiement', '/api/', '/confirmer-email', '/reinitialiser-mot-de-passe', '/rappels', '/examen-blanc/', '/rejoindre', '/associations/commande'],
     },
     sitemap: `${publicUrl}/sitemap.xml`,
   };

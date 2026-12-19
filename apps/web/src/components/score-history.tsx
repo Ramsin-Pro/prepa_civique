@@ -26,7 +26,7 @@ export function ScoreHistory({ exams }: { exams: ExamSummary[] }) {
       <div className="relative mt-6 h-40">
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-ligne" />
         <span aria-hidden="true" className="absolute inset-x-0 h-px bg-ocre-500" style={{ bottom: `${(threshold / total) * 100}%` }}>
-          <span className="absolute -top-5 right-0 text-xs font-bold text-ocre-700">Seuil {threshold}</span>
+          <span className="absolute -top-6 right-0 text-petit font-bold text-ocre-700">Seuil {threshold}</span>
         </span>
         <ol className="absolute inset-0 flex items-end justify-around gap-[2px]" aria-label="Scores des examens blancs">
           {ordered.map((exam, index) => (
@@ -48,7 +48,7 @@ export function ScoreHistory({ exams }: { exams: ExamSummary[] }) {
               {(index === last || active === index) && (
                 <span
                   role={active === index ? 'tooltip' : undefined}
-                  className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-ligne bg-white px-2 py-1 text-xs shadow-carte"
+                  className="pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-ligne bg-white px-2 py-1 text-petit shadow-carte"
                   style={{ bottom: `calc(${((exam.score ?? 0) / exam.total) * 100}% + 6px)` }}
                 >
                   <strong className="text-encre">
@@ -61,7 +61,7 @@ export function ScoreHistory({ exams }: { exams: ExamSummary[] }) {
           ))}
         </ol>
       </div>
-      <div aria-hidden="true" className="mt-1 flex justify-around gap-[2px] text-xs text-encre-doux">
+      <div aria-hidden="true" className="mt-1 flex justify-around gap-[2px] text-petit leading-tight text-encre-doux">
         {ordered.map((exam) => (
           <span key={exam.id} className="max-w-16 flex-1 text-center">
             {shortDate(exam.endedAt)}

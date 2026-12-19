@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Eyebrow } from '@/components/eyebrow';
 import { SpeakButton } from '@/components/speak-button';
 import { ApiError, apiGet } from '@/lib/api';
 import { SERVICE_UNAVAILABLE } from '@/lib/errors';
 import { jsonLd, pageMetadata, publicUrl } from '@/lib/seo';
 import { site } from '@/lib/site';
 import type { GlossaryEntry } from '@/lib/types';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata = pageMetadata({
   title: 'Lexique',
@@ -44,7 +44,7 @@ export default async function GlossaryPage() {
           })}
         />
       )}
-      <Eyebrow>Lexique</Eyebrow>
+      <Breadcrumbs items={[{ name: 'Lexique', href: '/lexique' }]} />
       <h1 className="mt-2 text-[2.125rem] leading-tight sm:text-[2.75rem]">Les mots à connaître</h1>
       <p className="mt-3 text-encre-doux">
         Les mots administratifs et civiques des questions, expliqués avec des mots simples. Ils s’affichent aussi à côté des

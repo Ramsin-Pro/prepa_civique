@@ -12,9 +12,9 @@ import { idParam, uuidParam } from '../../http/params.js';
 import { userLearnerKey } from '../../http/learner.js';
 import { sendMail } from '../../mail/mailer.js';
 import { verifyEmailMail } from '../../mail/templates.js';
-import { premiumUntil } from '../../premium/access.js';
+import { accessEnd, lockEntitlements, premiumUntil } from '../../premium/access.js';
 import { formatPrice, markRefunded } from '../../premium/fulfillment.js';
-import { stripe } from '../../premium/stripe.js';
+import { refundStripePayment, stripe } from '../../premium/stripe.js';
 
 // Utilisateurs (A06), commandes (A07), messages du support et journal d'audit (A09).
 // Données personnelles : réservées au support et aux super-administrateurs.
@@ -170,10 +170,14 @@ adminPeopleRouter.post('/users/:id/grant', superAdmin, async (req, res) => {
   const { days, reason } = grantBody.parse(req.body);
   if (!(await prisma.user.count({ where: { id } }))) throw notFound('Utilisateur introuvable.');
   const now = new Date();
-  const from = (await premiumUntil(id)) ?? now;
-  const entitlement = await prisma.entitlement.create({
-    data: { userId: id, startsAt: now, expiresAt: new Date(from.getTime() + days * DAY_MS) },
-    select: { id: true, expiresAt: true },
+  // Comme un pass acheté : l'accès offert s'ajoute à la fin de l'accès en cours, droits verrouillés le temps du calcul.
+  const entitlement = await prisma.$transaction(async (tx) => {
+    await lockEntitlements(tx, [id]);
+    const from = await accessEnd(tx, id, now);
+    return tx.entitlement.create({
+      data: { userId: id, startsAt: now, expiresAt: new Date(from.getTime() + days * DAY_MS) },
+      select: { id: true, expiresAt: true },
+    });
   });
   await audit(actor.userId, 'user.grant_premium', 'user', id, { days, reason, entitlementId: entitlement.id });
   res.status(201).json(entitlement);
@@ -259,7 +263,8 @@ adminPeopleRouter.post('/orders/:id/refund', superAdmin, async (req, res) => {
   if (order.status !== 'PAID') throw new HttpError(409, 'not_refundable', 'Seule une commande payée peut être remboursée.');
   if (order.provider === 'stripe') {
     if (!stripe || !order.providerPaymentId) throw new HttpError(503, 'payment_unavailable', 'Le remboursement doit être fait depuis le tableau de bord Stripe.');
-    await stripe.refunds.create({ payment_intent: order.providerPaymentId }, { idempotencyKey: `refund-${id}` });
+    // Même remboursement que la garantie si les deux se croisent ; déjà remboursé depuis Stripe : on retire l'accès quand même.
+    await refundStripePayment(stripe, { id, providerPaymentId: order.providerPaymentId });
   }
   await markRefunded(id, actor.userId);
   res.json({ ok: true, amount: formatPrice(order.amountCents, order.currency) });

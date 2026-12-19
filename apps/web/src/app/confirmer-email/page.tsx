@@ -11,7 +11,7 @@ export default async function ConfirmEmailPage({ searchParams }: { searchParams:
   return (
     <AuthCard
       title={change ? 'Confirmer ma nouvelle adresse' : 'Confirmer mon adresse'}
-      intro={<p>{change ? 'Un clic suffit pour utiliser cette adresse avec votre compte.' : 'Un clic suffit pour activer votre compte.'}</p>}
+      intro={<p>{change ? 'Un clic suffit pour utiliser cette adresse avec votre compte.' : 'Un clic suffit pour confirmer votre adresse email.'}</p>}
     >
       <ConfirmEmail token={jeton} change={change} />
     </AuthCard>

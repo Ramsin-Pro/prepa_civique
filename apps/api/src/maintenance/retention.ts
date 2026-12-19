@@ -20,6 +20,9 @@ export const RETENTION = {
   organizationRequestDays: 1095, // demandes de devis des structures traitées (3 ans)
 } as const;
 
+/** Actions du journal jamais purgées : la protection des contenus retouchés et la relecture à quatre yeux en dépendent. */
+export const KEPT_AUDIT_ACTIONS = ['sheet.edit', 'page.edit', 'sheet.complete', 'question.complete'] as const;
+
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS);
 
 /** Progression des visiteurs sans compte, sans activité depuis la durée prévue. */
@@ -44,11 +47,16 @@ async function purgeVisitors(cutoff: Date): Promise<number> {
   return keys.length;
 }
 
-/** Suppression d'un compte de candidat : effacé, ou anonymisé s'il a des commandes (pièces comptables à garder). */
+/**
+ * Suppression d'un compte de candidat : effacé, ou anonymisé s'il a des commandes (pièces comptables à garder).
+ * Sa progression (rangée sous « user:<id> », sans lien avec la table des comptes) est toujours effacée avec lui.
+ * Sans effet sur un compte déjà effacé : deux suppressions qui se croisent ne font pas échouer la seconde.
+ */
 export async function removeAccount(userId: string): Promise<'deleted' | 'anonymized'> {
   const learnerKey = userLearnerKey(userId);
   const hasOrders = (await prisma.order.count({ where: { userId } })) > 0;
-  const unusablePassword = await hashPassword(randomToken());
+  // Empreinte coûteuse (scrypt) calculée seulement si le compte est gardé, anonymisé.
+  const unusablePassword = hasOrders ? await hashPassword(randomToken()) : '';
   await prisma.$transaction(async (tx) => {
     await tx.visitorQuestionState.deleteMany({ where: { learnerKey } });
     await tx.visitorFavorite.deleteMany({ where: { learnerKey } });
@@ -57,6 +65,9 @@ export async function removeAccount(userId: string): Promise<'deleted' | 'anonym
     await tx.contactMessage.updateMany({ where: { userId }, data: { userId: null } });
     // Places offertes par une structure : la place est rendue et plus rien n'est partagé.
     await tx.organizationMember.deleteMany({ where: { userId } });
+    // Structure créée par l'équipe pour ce compte, jamais ouverte (ni commande ni pack) : elle partirait avec lui, sinon
+    // elle empêcherait l'effacement du compte. Une structure active, elle, est confiée à quelqu'un d'autre avant.
+    await tx.organization.deleteMany({ where: { ownerId: userId, status: 'PENDING', orders: { none: {} }, licenses: { none: {} } } });
     if (hasOrders) {
       await tx.session.deleteMany({ where: { userId } });
       await tx.emailToken.deleteMany({ where: { userId } });
@@ -75,7 +86,7 @@ export async function removeAccount(userId: string): Promise<'deleted' | 'anonym
         },
       });
     } else {
-      await tx.user.delete({ where: { id: userId } });
+      await tx.user.deleteMany({ where: { id: userId } });
     }
   });
   return hasOrders ? 'anonymized' : 'deleted';
@@ -88,11 +99,21 @@ export async function runRetention(now = new Date()) {
   report.emailTokens = (await prisma.emailToken.deleteMany({ where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] } })).count;
   report.visitors = await purgeVisitors(daysAgo(now, RETENTION.visitorDays));
 
-  report.unverifiedAccounts = (
-    await prisma.user.deleteMany({
-      where: { role: 'LEARNER', emailVerifiedAt: null, createdAt: { lt: daysAgo(now, RETENTION.unverifiedAccountDays) }, orders: { none: {} } },
-    })
-  ).count;
+  // Comptes jamais confirmés (décision n° 31 : supprimés après 30 jours) : effacés avec leur progression, leurs favoris et
+  // leurs examens, comme une suppression demandée. Un coordinateur de structure n'est pas concerné.
+  const unverified = await prisma.user.findMany({
+    where: {
+      role: 'LEARNER',
+      emailVerifiedAt: null,
+      createdAt: { lt: daysAgo(now, RETENTION.unverifiedAccountDays) },
+      orders: { none: {} },
+      ownedOrganizations: { none: {} },
+    },
+    select: { id: true },
+    take: 1000,
+  });
+  for (const user of unverified) await removeAccount(user.id);
+  report.unverifiedAccounts = unverified.length;
 
   // Comptes inactifs : un avertissement 30 jours avant, puis la suppression. Une connexion annule l'avertissement.
   const noticeCutoff = daysAgo(now, RETENTION.inactiveAccountDays - RETENTION.inactivityNoticeDays);
@@ -113,11 +134,15 @@ export async function runRetention(now = new Date()) {
     select: { id: true, email: true },
     take: 500,
   });
+  let warned = 0;
   for (const user of toWarn) {
+    // Noté avant l'envoi, par une mise à jour conditionnelle : deux passages simultanés n'avertissent qu'une fois.
+    const claimed = await prisma.user.updateMany({ where: { id: user.id, inactivityNoticeAt: null }, data: { inactivityNoticeAt: now } });
+    if (claimed.count === 0) continue;
     await sendMail(inactivityWarningMail(user.email, new Date(now.getTime() + RETENTION.inactivityNoticeDays * DAY_MS)));
-    await prisma.user.update({ where: { id: user.id }, data: { inactivityNoticeAt: now } });
+    warned++;
   }
-  report.inactivityNotices = toWarn.length;
+  report.inactivityNotices = warned;
 
   const toRemove = await prisma.user.findMany({
     where: { role: 'LEARNER', status: 'ACTIVE', ownedOrganizations: { none: {} }, inactivityNoticeAt: { lt: daysAgo(now, RETENTION.inactivityNoticeDays) } },
@@ -143,7 +168,11 @@ export async function runRetention(now = new Date()) {
       data: { learnerKey: null },
     })
   ).count;
-  report.auditLogs = (await prisma.auditLog.deleteMany({ where: { createdAt: { lt: daysAgo(now, RETENTION.auditDays) } } })).count;
+  // Sauf les entrées qui servent encore : le chargement des contenus ne réécrit jamais une fiche ou une page retouchée
+  // dans le back-office, ni un complément déjà apporté (seed/import.ts, seed/index.ts), et s'appuie pour cela sur elles.
+  report.auditLogs = (
+    await prisma.auditLog.deleteMany({ where: { createdAt: { lt: daysAgo(now, RETENTION.auditDays) }, action: { notIn: [...KEPT_AUDIT_ACTIONS] } } })
+  ).count;
 
   return report;
 }

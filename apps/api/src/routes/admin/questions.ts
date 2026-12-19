@@ -4,10 +4,11 @@ import { assertTransition, approves, statusAfterSubstantiveEdit } from '../../ad
 import { audit } from '../../audit.js';
 import { requireUser, staff, type Auth } from '../../auth/guards.js';
 import { prisma } from '../../db.js';
-import type { Prisma, QuestionStatus } from '../../generated/prisma/client.js';
+import { Prisma, type QuestionStatus } from '../../generated/prisma/client.js';
 import { HttpError, notFound } from '../../http/errors.js';
 import { idParam } from '../../http/params.js';
-import { answersForInsert, questionSchema, sourceKey } from '../../seed/content.js';
+import { shuffle } from '../../questions/logic.js';
+import { answersForInsert, questionSchema, scenePlaceSchema, sourceKey } from '../../seed/content.js';
 
 // Gestion des questions (A03) : recherche, édition versionnée, relecture et publication, duplication.
 export const adminQuestionsRouter = Router();
@@ -15,13 +16,16 @@ export const adminQuestionsRouter = Router();
 const editors = staff('EDITOR', 'SUPER_ADMIN');
 const STATUSES = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 'ARCHIVED'] as const;
 const today = () => new Date(new Date().toISOString().slice(0, 10));
+const isUniqueViolation = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+const versionConflict = () =>
+  new HttpError(409, 'version_conflict', 'Cette question a été modifiée entre-temps. Rechargez la page pour voir la dernière version.');
 
 const listQuery = z.object({
   status: z.enum(STATUSES).optional(),
   type: z.enum(['OFFICIAL_KNOWLEDGE', 'ORIGINAL_KNOWLEDGE', 'ORIGINAL_SITUATION']).optional(),
-  topic: z.string().optional(),
-  path: z.string().optional(),
-  notion: z.string().optional(),
+  topic: z.string().max(120).optional(),
+  path: z.string().max(120).optional(),
+  notion: z.string().max(120).optional(),
   confidence: z.enum(['high', 'medium', 'low']).optional(),
   reported: z.enum(['true']).optional(),
   q: z.string().trim().max(200).optional(),
@@ -100,6 +104,7 @@ const detailSelect = {
   explanation: true,
   difficulty: true,
   notion: true,
+  scenePlace: true,
   version: true,
   verifiedAt: true,
   author: true,
@@ -154,6 +159,8 @@ const contentFields = {
   answerSourceId: z.number().int().positive().nullable(),
   difficulty: z.number().int().min(1).max(3),
   reviewNote: z.string().trim().max(1000).nullable(),
+  // Lieu d'une mise en situation (R10), dans la liste fermée ; toujours vide pour les autres questions.
+  scenePlace: scenePlaceSchema.nullable(),
 };
 
 const editBody = z
@@ -186,6 +193,7 @@ const snapshotOf = (question: QuestionDetail) =>
     answers: question.answers.map(({ text, isCorrect, position }) => ({ text, isCorrect, position })),
     topic: question.topic.slug,
     notion: question.notion,
+    scenePlace: question.scenePlace,
     paths: question.paths.map((entry) => entry.path.slug),
     answerSourceId: question.answerSource?.id ?? null,
     difficulty: question.difficulty,
@@ -199,9 +207,7 @@ adminQuestionsRouter.patch('/:id', editors, async (req, res) => {
   const body = editBody.parse(req.body);
   const question = await prisma.question.findUnique({ where: { id }, select: detailSelect });
   if (!question) throw notFound('Question introuvable.');
-  if (question.version !== body.version) {
-    throw new HttpError(409, 'version_conflict', 'Cette question a été modifiée entre-temps. Rechargez la page pour voir la dernière version.');
-  }
+  if (question.version !== body.version) throw versionConflict();
   // L'énoncé d'une question officielle est repris mot pour mot de la liste publiée (charte éditoriale §2).
   const statementChanged = body.statement !== undefined && body.statement !== question.statement;
   if (statementChanged && question.type === 'OFFICIAL_KNOWLEDGE') {
@@ -225,20 +231,22 @@ adminQuestionsRouter.patch('/:id', editors, async (req, res) => {
     body.answers.some((answer, index) => answer.text !== question.answers[index]!.text || answer.isCorrect !== question.answers[index]!.isCorrect);
   const explanationChanged = body.explanation !== undefined && body.explanation !== question.explanation;
   const sourceChanged = body.answerSourceId !== undefined && body.answerSourceId !== (question.answerSource?.id ?? null);
-  const substantive = statementChanged || answersChanged || explanationChanged || sourceChanged;
+  // Le lieu s'affiche au-dessus de la scène : mal choisi, il peut induire en erreur ou trahir la réponse. Il est relu.
+  const situation = question.type === 'ORIGINAL_SITUATION';
+  const placeChanged = situation && body.scenePlace !== undefined && body.scenePlace !== question.scenePlace;
+  const substantive = statementChanged || answersChanged || explanationChanged || sourceChanged || placeChanged;
   const status = substantive ? statusAfterSubstantiveEdit(question.status) : question.status;
 
   await prisma.$transaction(async (tx) => {
-    await tx.questionVersion.create({
-      data: { questionId: id, version: question.version, snapshot: snapshotOf(question), editorId: actor.userId },
-    });
-    await tx.question.update({
-      where: { id },
+    // Écriture conditionnée à la version lue : deux modifications simultanées ne s'écrasent jamais, la seconde est refusée.
+    const { count } = await tx.question.updateMany({
+      where: { id, version: question.version },
       data: {
         ...(body.statement !== undefined ? { statement: body.statement } : {}),
         ...(body.explanation !== undefined ? { explanation: body.explanation } : {}),
         ...(topicId !== undefined ? { topicId } : {}),
         ...(body.notion !== undefined ? { notion: body.notion || null } : {}),
+        ...(situation && body.scenePlace !== undefined ? { scenePlace: body.scenePlace } : {}),
         ...(body.answerSourceId !== undefined ? { answerSourceId: body.answerSourceId } : {}),
         ...(body.difficulty !== undefined ? { difficulty: body.difficulty } : {}),
         ...(body.reviewNote !== undefined ? { reviewNote: body.reviewNote || null } : {}),
@@ -247,6 +255,10 @@ adminQuestionsRouter.patch('/:id', editors, async (req, res) => {
         version: question.version + 1,
         lastEditedById: actor.userId,
       },
+    });
+    if (count === 0) throw versionConflict();
+    await tx.questionVersion.create({
+      data: { questionId: id, version: question.version, snapshot: snapshotOf(question), editorId: actor.userId },
     });
     // Les propositions sont mises à jour à leur place (même ligne, même position) : les examens déjà passés gardent
     // leurs références, et l'historique des versions relie l'ancien contenu aux mêmes lignes.
@@ -274,12 +286,20 @@ const transitionBody = z.object({ to: z.enum(STATUSES), note: z.string().trim().
 
 /** Change le statut d'une question en respectant le workflow, et le note au journal. */
 async function transitionQuestion(actor: Auth, id: number, to: QuestionStatus, note?: string) {
-  const question = await prisma.question.findUnique({ where: { id }, select: { status: true, lastEditedById: true, reference: true } });
+  const question = await prisma.question.findUnique({
+    where: { id },
+    select: { status: true, version: true, lastEditedById: true, answers: { select: { isCorrect: true } } },
+  });
   if (!question) throw notFound('Question introuvable.');
   const { selfApproved } = assertTransition(question.status, to, actor, question.lastEditedById);
+  // Une question mal formée n'est ni validée ni publiée : l'entraînement et l'examen ne sauraient pas la corriger.
+  if ((to === 'APPROVED' || to === 'PUBLISHED') && !wellFormed(question.answers)) {
+    throw new HttpError(409, 'invalid_answers', 'Une question doit avoir 4 propositions, dont une seule bonne réponse, avant d’être validée.');
+  }
   const approving = approves(question.status, to);
-  await prisma.question.update({
-    where: { id },
+  // Seulement si la question n'a pas changé depuis sa lecture : une modification faite entre-temps n'est jamais validée sans relecture.
+  const { count } = await prisma.question.updateMany({
+    where: { id, status: question.status, version: question.version },
     data: {
       status: to,
       ...(approving ? { reviewedById: actor.userId, verifiedAt: today() } : {}),
@@ -287,6 +307,7 @@ async function transitionQuestion(actor: Auth, id: number, to: QuestionStatus, n
       ...(note ? { reviewNote: note } : {}),
     },
   });
+  if (count === 0) throw versionConflict();
   await audit(actor.userId, `question.${to.toLowerCase()}`, 'question', id, {
     from: question.status,
     to,
@@ -294,6 +315,9 @@ async function transitionQuestion(actor: Auth, id: number, to: QuestionStatus, n
     ...(note ? { note } : {}),
   });
 }
+
+/** Format officiel : 4 propositions, une seule bonne réponse. */
+const wellFormed = (answers: readonly { isCorrect: boolean }[]) => answers.length === 4 && answers.filter((answer) => answer.isCorrect).length === 1;
 
 adminQuestionsRouter.post('/:id/transition', editors, async (req, res) => {
   const actor = requireUser(req);
@@ -330,6 +354,7 @@ const createBody = z.object({
   answerSourceId: contentFields.answerSourceId.optional(),
   difficulty: contentFields.difficulty.default(1),
   reviewNote: contentFields.reviewNote.optional(),
+  scenePlace: contentFields.scenePlace.optional(),
 });
 
 /**
@@ -346,31 +371,46 @@ async function nextReference(topicId: number, situation: boolean) {
   return `${prefix}${String(max + 1).padStart(3, '0')}`;
 }
 
+/**
+ * Crée une question du back-office avec la prochaine référence libre. Deux créations simultanées peuvent viser la même
+ * référence : la seconde est refaite avec la suivante plutôt que d'échouer.
+ */
+async function createWithReference(
+  topicId: number,
+  situation: boolean,
+  data: Omit<Prisma.QuestionUncheckedCreateInput, 'reference' | 'topicId'>,
+): Promise<{ id: number; reference: string }> {
+  for (let attempt = 1; ; attempt += 1) {
+    const reference = await nextReference(topicId, situation);
+    try {
+      return await prisma.question.create({ data: { ...data, reference, topicId }, select: { id: true, reference: true } });
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt >= 3) throw error;
+    }
+  }
+}
+
 adminQuestionsRouter.post('/', editors, async (req, res) => {
   const actor = requireUser(req);
   const body = createBody.parse(req.body);
   const { topicId, pathIds } = await resolveRelations(body);
-  const reference = await nextReference(topicId!, body.type === 'ORIGINAL_SITUATION');
-  const question = await prisma.question.create({
-    data: {
-      reference,
-      type: body.type,
-      status: 'DRAFT',
-      statement: body.statement,
-      explanation: body.explanation,
-      difficulty: body.difficulty,
-      topicId: topicId!,
-      notion: body.notion || null,
-      answerSourceId: body.answerSourceId ?? null,
-      reviewNote: body.reviewNote || null,
-      author: actor.email,
-      lastEditedById: actor.userId,
-      paths: { create: pathIds!.map((pathId) => ({ pathId })) },
-      answers: { create: body.answers.map((answer, position) => ({ ...answer, position })) },
-    },
-    select: { id: true, reference: true },
+  const question = await createWithReference(topicId!, body.type === 'ORIGINAL_SITUATION', {
+    type: body.type,
+    status: 'DRAFT',
+    statement: body.statement,
+    explanation: body.explanation,
+    difficulty: body.difficulty,
+    notion: body.notion || null,
+    scenePlace: body.type === 'ORIGINAL_SITUATION' ? (body.scenePlace ?? null) : null,
+    answerSourceId: body.answerSourceId ?? null,
+    reviewNote: body.reviewNote || null,
+    author: actor.email,
+    lastEditedById: actor.userId,
+    paths: { create: pathIds!.map((pathId) => ({ pathId })) },
+    // Propositions mélangées : leur position ne dit pas laquelle est juste, quel que soit l'ordre du formulaire.
+    answers: { create: shuffle(body.answers).map((answer, position) => ({ ...answer, position })) },
   });
-  await audit(actor.userId, 'question.create', 'question', question.id, { reference });
+  await audit(actor.userId, 'question.create', 'question', question.id, { reference: question.reference });
   res.status(201).json(question);
 });
 
@@ -381,26 +421,21 @@ adminQuestionsRouter.post('/:id/duplicate', editors, async (req, res) => {
   if (!source) throw notFound('Question introuvable.');
   // Une copie est toujours une question de l'équipe : une officielle copiée devient une question originale.
   const type = source.type === 'OFFICIAL_KNOWLEDGE' ? 'ORIGINAL_KNOWLEDGE' : source.type;
-  const reference = await nextReference(source.topic.id, type === 'ORIGINAL_SITUATION');
   const paths = await prisma.questionPath.findMany({ where: { questionId: id }, select: { pathId: true } });
-  const copy = await prisma.question.create({
-    data: {
-      reference,
-      type,
-      status: 'DRAFT',
-      statement: source.statement,
-      explanation: source.explanation,
-      difficulty: source.difficulty,
-      topicId: source.topic.id,
-      notion: source.notion,
-      answerSourceId: source.answerSource?.id ?? null,
-      reviewNote: `Copie de ${source.reference}`,
-      author: actor.email,
-      lastEditedById: actor.userId,
-      paths: { create: paths.map(({ pathId }) => ({ pathId })) },
-      answers: { create: source.answers.map(({ text, isCorrect, position }) => ({ text, isCorrect, position })) },
-    },
-    select: { id: true, reference: true },
+  const copy = await createWithReference(source.topic.id, type === 'ORIGINAL_SITUATION', {
+    type,
+    status: 'DRAFT',
+    statement: source.statement,
+    explanation: source.explanation,
+    difficulty: source.difficulty,
+    notion: source.notion,
+    scenePlace: type === 'ORIGINAL_SITUATION' ? source.scenePlace : null,
+    answerSourceId: source.answerSource?.id ?? null,
+    reviewNote: `Copie de ${source.reference}`,
+    author: actor.email,
+    lastEditedById: actor.userId,
+    paths: { create: paths.map(({ pathId }) => ({ pathId })) },
+    answers: { create: source.answers.map(({ text, isCorrect, position }) => ({ text, isCorrect, position })) },
   });
   await audit(actor.userId, 'question.duplicate', 'question', copy.id, { from: source.reference });
   res.status(201).json(copy);
@@ -415,6 +450,15 @@ const importBody = z.object({
   pathSlugs: z.array(z.string().min(1)).min(1),
   questions: z.array(z.unknown()).max(300).default([]),
   situations: z.array(z.unknown()).max(300).default([]),
+});
+
+// Mêmes longueurs qu'au formulaire d'édition : une question importée doit rester modifiable dans le back-office.
+const importLimits = z.object({
+  statement: z.string().max(600),
+  explanation: z.string().max(2000),
+  notion: z.string().max(80).nullable().optional(),
+  answers: z.array(z.string().max(300)),
+  reviewNote: z.string().max(1000).nullable().optional(),
 });
 
 adminQuestionsRouter.post('/import', editors, async (req, res) => {
@@ -432,6 +476,11 @@ adminQuestionsRouter.post('/import', editors, async (req, res) => {
       continue;
     }
     const question = parsed.data;
+    const limits = importLimits.safeParse(question);
+    if (!limits.success) {
+      results.push({ reference: label, ok: false, error: limits.error.issues.map((issue) => `${issue.path.join('.')} : ${issue.message}`).join(' ; ') });
+      continue;
+    }
     if (question.type === 'OFFICIAL_KNOWLEDGE') {
       results.push({ reference: label, ok: false, error: 'Les questions officielles se chargent avec la liste officielle, pas par import.' });
       continue;
@@ -452,26 +501,37 @@ adminQuestionsRouter.post('/import', editors, async (req, res) => {
         })
       ).id;
     }
-    const created = await prisma.question.create({
-      data: {
-        reference: question.reference,
-        type: question.type,
-        status: 'DRAFT',
-        statement: question.statement,
-        explanation: question.explanation,
-        difficulty: question.difficulty,
-        topicId: topicId!,
-        notion: question.type === 'ORIGINAL_SITUATION' ? null : (question.notion ?? null),
-        answerSourceId,
-        draftConfidence: question.confidence,
-        reviewNote: question.reviewNote ?? null,
-        author: actor.email,
-        lastEditedById: actor.userId,
-        paths: { create: pathIds!.map((pathId) => ({ pathId })) },
-        answers: { create: answersForInsert(question.answers).map((answer, position) => ({ ...answer, position })) },
-      },
-      select: { id: true },
-    });
+    const created = await prisma.question
+      .create({
+        data: {
+          reference: question.reference,
+          type: question.type,
+          status: 'DRAFT',
+          statement: question.statement,
+          explanation: question.explanation,
+          difficulty: question.difficulty,
+          topicId: topicId!,
+          notion: question.type === 'ORIGINAL_SITUATION' ? null : (question.notion ?? null),
+          scenePlace: question.type === 'ORIGINAL_SITUATION' ? (question.scenePlace ?? null) : null,
+          answerSourceId,
+          draftConfidence: question.confidence,
+          reviewNote: question.reviewNote ?? null,
+          author: actor.email,
+          lastEditedById: actor.userId,
+          paths: { create: pathIds!.map((pathId) => ({ pathId })) },
+          answers: { create: answersForInsert(question.answers).map((answer, position) => ({ ...answer, position })) },
+        },
+        select: { id: true },
+      })
+      // Référence créée entre-temps (import lancé deux fois) : refusée pour cette question, les autres continuent.
+      .catch((error: unknown) => {
+        if (isUniqueViolation(error)) return null;
+        throw error;
+      });
+    if (!created) {
+      results.push({ reference: label, ok: false, error: 'Cette référence existe déjà.' });
+      continue;
+    }
     results.push({ reference: question.reference, ok: true });
     await audit(actor.userId, 'question.import', 'question', created.id, { reference: question.reference });
   }

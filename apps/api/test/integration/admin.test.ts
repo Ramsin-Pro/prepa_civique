@@ -213,7 +213,8 @@ describe('examen blanc et retouches', () => {
       await prisma.examTemplate.create({
         data: { pathId: exam.path.id, version: 1, knowledgeCount: 1, situationCount: 1, durationSeconds: 600, passThreshold: 1, active: true },
       });
-      const learner = request.agent(app);
+      // Commencer un examen blanc demande un compte.
+      const learner = agents.learner;
       const start = await learner.post('/api/exams').send({ path: exam.path.slug });
       expect(start.status).toBe(201);
       const target = exam.questions[0]!;

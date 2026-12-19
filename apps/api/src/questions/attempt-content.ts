@@ -60,3 +60,14 @@ export function questionAsShown(question: LiveQuestion, answerOrder: readonly nu
     answers,
   };
 }
+
+type AttemptItem = { answerOrder: number[]; question: LiveQuestion & { id: number } };
+
+/** Questions d'une tentative telles qu'elles étaient à son début : c'est ce contenu qui est montré et corrigé. */
+export async function attemptItemsAsShown<T extends AttemptItem>(startedAt: Date, items: readonly T[]) {
+  const snapshots = await snapshotsSince(
+    items.map((item) => item.question.id),
+    startedAt,
+  );
+  return items.map((item) => ({ ...item, shown: questionAsShown(item.question, item.answerOrder, snapshots.get(item.question.id)) }));
+}

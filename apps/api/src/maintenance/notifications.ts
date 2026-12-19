@@ -10,6 +10,9 @@ import { visibleWhere } from '../questions/visibility.js';
 // - la fin prochaine d'un accès Premium (il n'y a pas de renouvellement automatique : la personne est prévenue) ;
 // - un rappel quand des questions sont à revoir, seulement pour qui l'a demandé, au plus une fois par semaine ;
 // - après la date d'examen indiquée, une demande d'avis, une seule fois, avec l'accord pour les emails d'information.
+// Chaque email est d'abord noté comme envoyé, par une mise à jour conditionnelle, puis il part : deux passages qui se
+// croisent (deux instances de l'API, la commande manuelle pendant la tâche quotidienne) n'envoient jamais deux fois le
+// même email. Une panne d'envoi est journalisée par sendMail ; l'email n'est pas renvoyé.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BATCH = 500;
@@ -36,6 +39,8 @@ export async function runNotifications(now = new Date()) {
       take: BATCH,
     });
     for (const entitlement of ending) {
+      const claimed = await prisma.entitlement.updateMany({ where: { id: entitlement.id, expiryNoticeAt: null }, data: { expiryNoticeAt: now } });
+      if (claimed.count === 0) continue;
       const later = await prisma.entitlement.count({
         where: { userId: entitlement.userId, revokedAt: null, expiresAt: { gt: entitlement.expiresAt } },
       });
@@ -43,7 +48,6 @@ export async function runNotifications(now = new Date()) {
         await sendMail(premiumEndingMail(entitlement.user.email, entitlement.expiresAt));
         report.premiumEnding++;
       }
-      await prisma.entitlement.update({ where: { id: entitlement.id }, data: { expiryNoticeAt: now } });
     }
     if (ending.length < BATCH) break;
   }
@@ -73,6 +77,11 @@ export async function runNotifications(now = new Date()) {
         },
       });
       if (due === 0) continue;
+      const claimed = await prisma.user.updateMany({
+        where: { id: user.id, OR: [{ lastReminderAt: null }, { lastReminderAt: { lt: new Date(now.getTime() - REMINDER_EVERY_DAYS * DAY_MS) } }] },
+        data: { lastReminderAt: now },
+      });
+      if (claimed.count === 0) continue;
       const target = user.path ? `/entrainement/${user.path.slug}/revisions` : '/entrainement';
       await sendMail(
         revisionReminderMail(user.email, {
@@ -82,7 +91,6 @@ export async function runNotifications(now = new Date()) {
           unsubscribeUrl: `${config.publicUrl}/rappels/desinscription?jeton=${reminderToken(user.id)}`,
         }),
       );
-      await prisma.user.update({ where: { id: user.id }, data: { lastReminderAt: now } });
       report.revisionReminders++;
     }
     const last = candidates[candidates.length - 1];
@@ -108,8 +116,9 @@ export async function runNotifications(now = new Date()) {
       take: BATCH,
     });
     for (const user of followUps) {
+      const claimed = await prisma.user.updateMany({ where: { id: user.id, examFollowUpAt: null }, data: { examFollowUpAt: now } });
+      if (claimed.count === 0) continue;
       await sendMail(examFollowUpMail(user.email));
-      await prisma.user.update({ where: { id: user.id }, data: { examFollowUpAt: now } });
       report.examFollowUps++;
     }
     if (followUps.length < BATCH) break;

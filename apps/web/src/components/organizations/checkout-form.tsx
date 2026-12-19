@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { buttonClasses } from '@/components/button';
 import { Checkbox, Field, FormAlert } from '@/components/form';
-import { RequestError, errorMessage, send } from '@/lib/client';
 import { formatPrice } from '@/lib/labels';
+import { usePaymentStart } from '@/lib/payment';
 import type { OrganizationKind, OrganizationPlan, PaymentProvider } from '@/lib/types';
 import { KindField } from './organization-fields';
 
@@ -24,9 +24,8 @@ export function OrganizationCheckoutForm({
   const [planCode, setPlanCode] = useState(plans.some((plan) => plan.code === defaultPlan) ? defaultPlan! : (plans[plans.length - 1]?.code ?? ''));
   const [organization, setOrganization] = useState({ name: '', kind: kinds[0] ?? 'association', city: '', registration: '', contactName: '' });
   const [salesTerms, setSalesTerms] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fields, setFields] = useState<Record<string, string>>({});
+  const checkout = usePaymentStart('/api/organizations/checkout');
+  const { sending, error, fields } = checkout;
   const plan = plans.find((candidate) => candidate.code === planCode);
   const set = (key: keyof typeof organization) => (value: string) => setOrganization((current) => ({ ...current, [key]: value }));
 
@@ -44,26 +43,18 @@ export function OrganizationCheckoutForm({
 
   async function pay(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setFields({});
+    if (sending) return;
+    checkout.setError(null);
     if (!salesTerms) {
-      setFields({ salesTermsAccepted: 'Acceptez les conditions générales de vente pour continuer.' });
+      checkout.setFields({ salesTermsAccepted: 'Acceptez les conditions générales de vente pour continuer.' });
       return;
     }
-    setSending(true);
-    try {
-      const { url } = await send<{ url: string }>('POST', '/api/organizations/checkout', { planCode, organization, salesTermsAccepted: true });
-      window.location.assign(url);
-    } catch (caught) {
-      setError(errorMessage(caught));
-      if (caught instanceof RequestError) setFields(caught.fields);
-      setSending(false);
-    }
+    await checkout.start({ planCode, organization, salesTermsAccepted: true });
   }
 
   return (
-    <form onSubmit={pay} noValidate className="grid gap-6">
-      {error && <FormAlert>{error}</FormAlert>}
+    <form method="post" onSubmit={pay} noValidate className="grid gap-6">
+      {error && <FormAlert reveal>{error}</FormAlert>}
       <fieldset>
         <legend className="text-[1.25rem] font-bold">1. Votre pack</legend>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">

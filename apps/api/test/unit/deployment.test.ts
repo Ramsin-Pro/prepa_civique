@@ -18,6 +18,7 @@ describe('service d’emails en production', () => {
     cookieSecure: true,
     contentPreview: false,
     adminMfaRequired: true,
+    proxySecret: 'p'.repeat(32),
   };
   it('accepte une clé Resend sans serveur SMTP', () => {
     expect(productionProblems({ ...base, smtpHost: undefined, resendApiKey: 're_test' })).toEqual([]);

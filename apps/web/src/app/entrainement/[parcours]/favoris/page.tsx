@@ -18,11 +18,11 @@ export default async function FavoritesPage({ params }: { params: Promise<{ parc
   if (!path?.active) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <TrainingHeader pathTitle={path.title} title="Mes favoris">
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:pt-4">
+      <TrainingHeader pathTitle={path.title} pathSlug={path.slug} title="Mes favoris" href={`/entrainement/${path.slug}/favoris`}>
         Les questions que vous avez mises de côté pour les retravailler.
       </TrainingHeader>
-      <div className="mt-6">
+      <div className="sm:mt-2">
         <Quiz pathSlug={path.slug} mode="favorites" />
       </div>
     </div>

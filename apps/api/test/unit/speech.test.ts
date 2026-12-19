@@ -79,6 +79,18 @@ describe('texte lu à voix haute', () => {
     );
   });
 
+  it('lit « L’essentiel en 3 phrases » juste après le titre', () => {
+    expect(
+      sheetSpeech({ title: 'La laïcité', summary: 'Un principe de neutralité', keyPoints: ['Loi de 1905'], essentials: ['L’État est neutre', 'Vous êtes libre de croire'] }),
+    ).toBe('La laïcité. L’essentiel. L’État est neutre. Vous êtes libre de croire. Un principe de neutralité. Points clés. Loi de 1905.');
+  });
+
+  it('lit le repère « Retenez » après les points clés', () => {
+    expect(sheetSpeech({ title: 'La laïcité', summary: 'Un principe de neutralité', keyPoints: ['Loi de 1905'], memoryTip: 'La loi date du 9 décembre 1905' })).toBe(
+      'La laïcité. Un principe de neutralité. Points clés. Loi de 1905. Retenez. La loi date du 9 décembre 1905.',
+    );
+  });
+
   it('échappe le texte dans le SSML et impose l’accent français', () => {
     const xml = ssml('Tom & Jerry <test>', 'fr-FR-RemyMultilingualNeural');
     expect(xml).toContain("<voice name='fr-FR-RemyMultilingualNeural'><lang xml:lang='fr-FR'>Tom &amp; Jerry &lt;test&gt;</lang>");

@@ -1,28 +1,33 @@
 import Link from 'next/link';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { buttonClasses } from '@/components/button';
-import { Eyebrow } from '@/components/eyebrow';
+import { FaqAccordion } from '@/components/faq-accordion';
 import { FormAlert } from '@/components/form';
 import { CheckIcon, GroupIcon } from '@/components/icons';
-import { CheckoutForm } from '@/components/premium/checkout-form';
+import { NavIcon, type NavIconName } from '@/components/nav-icons';
+import { PassChooser } from '@/components/premium/pass-chooser';
 import { ExampleCorrection } from '@/components/premium/example-correction';
 import { OfferComparison } from '@/components/premium/offer-comparison';
 import { ProposeToAssociation } from '@/components/share/share-actions';
 import { apiGet, getMe } from '@/lib/api';
+import { daysUntilExam } from '@/lib/exam-countdown';
 import { formatPrice } from '@/lib/labels';
+import { questionBreakdown } from '@/lib/path-figures';
+import { cheapestPlan, featuredPlan } from '@/lib/plans';
 import { jsonLd, pageMetadata, publicUrl } from '@/lib/seo';
 import { site } from '@/lib/site';
-import type { OrganizationOffer, PaymentProvider, Plan } from '@/lib/types';
+import type { Guarantee, OrganizationOffer, PathSummary, PaymentProvider, Plan } from '@/lib/types';
 
 export const metadata = pageMetadata({
   title: 'Tarifs',
   description:
-    'Gratuit sans inscription, pass Premium de 3 mois payé une seule fois, ou offre de groupe pour les associations dès 6 € par personne. Sans abonnement.',
+    'Essayez 40 questions sans inscription, continuez avec un compte gratuit, pass Premium de 1, 3 ou 6 mois payé une seule fois, ou offre de groupe pour les associations dès 6 € par personne. Sans abonnement.',
   path: '/tarifs',
   image: '/tarifs/opengraph-image',
 });
 export const dynamic = 'force-dynamic';
 
-type FreeTier = { questionsPerTopic: number; exams: number };
+type FreeTier = { questionsPerTopic: number; exams: number; anonymousTrialQuestions: number };
 
 const features = (free: FreeTier): { label: string; free: string | boolean; premium: string | boolean }[] => [
   { label: 'Questions d’entraînement', free: `${free.questionsPerTopic} questions par thème, réparties entre les notions`, premium: 'Toutes les questions' },
@@ -39,6 +44,16 @@ const groupPoints = [
   'Paiement par carte, ou sur facture par virement',
 ];
 
+// Ce qui rassure avant de payer : dit simplement, sans promesse de réussite. La garantie « satisfait ou remboursé »
+// (décision n° 33) remplace « Une question ? On vous répond par email » (audit du 21/11/2026, P0-3) ; le contact reste
+// dans la FAQ ci-dessous.
+const reassurance = (provider: PaymentProvider, guaranteeDays: number): { text: string; detail?: string; icon: NavIconName }[] => [
+  { text: `Satisfait ou remboursé ${guaranteeDays} jours`, detail: 'Sur simple demande depuis votre compte, une fois par personne', icon: 'refund' },
+  { text: 'Sans abonnement : un seul paiement', icon: 'price' },
+  { text: 'Prolongation gratuite de 30 jours si l’examen est repoussé', icon: 'repeat' },
+  ...(provider === 'stripe' ? [{ text: 'Paiement sécurisé par Stripe', icon: 'admin' as const }] : []),
+];
+
 /** « 25, 50 ou 100 » */
 const sizes = (seats: number[]) => (seats.length > 1 ? `${seats.slice(0, -1).join(', ')} ou ${seats.at(-1)}` : `${seats[0] ?? ''}`);
 
@@ -46,19 +61,35 @@ const sizes = (seats: number[]) => (seats.length > 1 ? `${seats.slice(0, -1).joi
 // sans engagement caché. Les trois offres sont au même niveau : personne n'a à chercher l'offre de groupe.
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ paiement?: string }> }) {
   const { paiement } = await searchParams;
-  const [me, catalog, organizationOffer] = await Promise.all([
+  const [me, catalog, organizationOffer, paths] = await Promise.all([
     getMe(),
-    apiGet<{ plans: Plan[]; paymentProvider: PaymentProvider; free: FreeTier }>('/api/plans').catch(() => ({
+    apiGet<{ plans: Plan[]; paymentProvider: PaymentProvider; free: FreeTier; guarantee?: { days: number } }>('/api/plans').catch(() => ({
       plans: [] as Plan[],
       paymentProvider: 'none' as const,
-      free: { questionsPerTopic: 10, exams: 1 },
+      free: { questionsPerTopic: 10, exams: 1, anonymousTrialQuestions: 10 },
+      guarantee: { days: 7 },
     })),
     apiGet<OrganizationOffer>('/api/organizations/offer').catch(() => null),
+    apiGet<PathSummary[]>('/api/paths').catch(() => [] as PathSummary[]),
   ]);
+  // D'où vient le nombre de questions de chaque parcours ouvert (P1-6) : « 221 questions, soit les 191 énoncés… ».
+  const breakdowns = paths.flatMap((path) => {
+    const text = path.active ? questionBreakdown(path) : null;
+    return text ? [{ slug: path.slug, title: path.title, text }] : [];
+  });
+  const ownBreakdown = breakdowns.find((item) => item.slug === me?.path?.slug) ?? null;
+  // Date d'examen saisie (P2-4) : une phrase pour choisir la durée du pass. Rien pour un pass déjà en cours.
+  const examDays = me && !me.premium.active ? daysUntilExam(me.examDate) : null;
+  const guaranteeDays = catalog.guarantee?.days ?? 7;
+  // Un compte déjà remboursé une fois n'a plus la garantie : le formulaire de paiement le dit avant l'achat.
+  const guarantee: Guarantee = me
+    ? await apiGet<Guarantee>('/api/account/guarantee', { personal: true }).catch(() => ({ days: guaranteeDays, available: true }))
+    : { days: guaranteeDays, available: true };
   const packs = organizationOffer?.plans ?? [];
   const perPerson = packs.map((pack) => Math.round(pack.priceCents / pack.seats));
   const cheapestSeat = perPerson.length > 0 ? Math.min(...perPerson) : null;
-  const plan = catalog.plans[0];
+  const plan = featuredPlan(catalog.plans);
+  const cheapest = cheapestPlan(catalog.plans);
   const freeItems = features(catalog.free).map((feature) => (feature.free === true ? feature.label : `${feature.label} : ${feature.free}`));
 
   return (
@@ -68,20 +99,21 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           type="application/ld+json"
           dangerouslySetInnerHTML={jsonLd({
             '@type': 'Product',
-            name: `${plan.name} · ${site.name}`,
-            description: plan.description,
+            name: `Pass Premium · ${site.name}`,
+            description: 'Toutes les questions de votre parcours et des examens blancs illimités, pour 1, 3 ou 6 mois. Paiement unique, sans abonnement.',
             brand: { '@type': 'Brand', name: site.name },
-            offers: {
+            offers: catalog.plans.map((offer) => ({
               '@type': 'Offer',
-              price: (plan.priceCents / 100).toFixed(2),
-              priceCurrency: plan.currency,
+              name: offer.name,
+              price: (offer.priceCents / 100).toFixed(2),
+              priceCurrency: offer.currency,
               availability: 'https://schema.org/InStock',
               url: `${publicUrl}/tarifs`,
-            },
+            })),
           })}
         />
       )}
-      <Eyebrow>Tarifs</Eyebrow>
+      <Breadcrumbs items={[{ name: 'Tarifs', href: '/tarifs' }]} />
       <h1 className="mt-2 max-w-3xl text-[2.125rem] leading-tight sm:text-[2.75rem]">Commencez gratuitement. Passez au Premium si vous en avez besoin.</h1>
       <p className="mt-3 max-w-2xl text-encre-doux">
         Pas d’abonnement : le pass se paie une seule fois et s’arrête seul. Les associations et les structures ont un tarif de groupe.
@@ -95,12 +127,18 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       )}
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
-        <section aria-labelledby="gratuit" className="flex flex-col rounded-carte border border-ligne bg-white p-6 shadow-carte">
+        <section
+          aria-labelledby="gratuit"
+          className={`flex flex-col rounded-carte border border-ligne bg-white p-6 shadow-carte ${me && !me.premium.active ? 'order-2 lg:order-none' : ''}`}
+        >
           <h2 id="gratuit" className="text-[1.5rem]">
-            Gratuit
+            Compte gratuit
           </h2>
           <p className="mt-3 font-titre text-[2.75rem] font-semibold leading-none">0 €</p>
-          <p className="mt-2 text-petit text-encre-doux">Sans inscription · sans limite de durée</p>
+          <p className="mt-2 text-petit text-encre-doux">
+            Essayez {catalog.free.anonymousTrialQuestions} questions sans inscription, puis continuez avec un compte gratuit · sans limite de
+            durée
+          </p>
           <ul className="mt-5 grid gap-2.5 text-petit">
             {freeItems.map((item) => (
               <li key={item} className="flex items-start gap-2.5">
@@ -116,23 +154,34 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           </div>
         </section>
 
-        <section aria-labelledby="pass" className="flex flex-col rounded-carte border-2 border-sapin-700 bg-white p-6 shadow-carte">
+        <section
+          aria-labelledby="pass"
+          className={`relative flex flex-col rounded-carte border-2 border-sapin-700 bg-white p-6 shadow-carte lg:-my-3 lg:py-9 ${
+            me && !me.premium.active ? 'order-1 lg:order-none' : ''
+          }`}
+        >
           {plan ? (
             <>
-              <p className="self-start rounded-full bg-sapin-50 px-2.5 py-0.5 text-xs font-bold text-sapin-700">Pour vous préparer</p>
-              <h2 id="pass" className="mt-3 text-[1.5rem]">
-                {plan.name}
+              <p className="absolute -top-3.5 left-6 rounded-full bg-sapin-700 px-3 py-1 text-petit font-bold text-white">Pour vous préparer</p>
+              <h2 id="pass" className="scroll-mt-28 text-[1.5rem]">
+                Pass Premium
               </h2>
-              <p className="mt-3 font-titre text-[2.75rem] font-semibold leading-none">
-                {formatPrice(plan.priceCents, plan.currency)}
-                <span className="ml-1 font-texte text-courant font-normal text-encre-doux">TTC</span>
-              </p>
-              <p className="mt-2 text-petit text-encre-doux">
-                Paiement unique · accès {Math.round(plan.durationDays / 30)} mois · sans renouvellement automatique
-              </p>
-              <p className="mt-4">{plan.description}</p>
+              {cheapest && (
+                <p className="mt-3">
+                  {catalog.plans.length > 1 && <span className="text-petit text-encre-doux">dès </span>}
+                  <span className="font-titre text-[2.75rem] font-semibold leading-none">{formatPrice(cheapest.priceCents, cheapest.currency)}</span>
+                  <span className="ml-1 text-petit text-encre-doux">TTC</span>
+                </p>
+              )}
+              <p className="mt-2 text-petit text-encre-doux">Paiement unique · sans renouvellement automatique</p>
+              <p className="mt-4">Toutes les questions de votre parcours · examens blancs illimités · écoute de chaque question.</p>
+              {ownBreakdown && (
+                <p className="mt-2 text-petit text-encre-doux">
+                  {ownBreakdown.title} : {ownBreakdown.text}.
+                </p>
+              )}
               <div className="mt-6">
-                <CheckoutForm plan={plan} me={me} provider={catalog.paymentProvider} />
+                <PassChooser plans={catalog.plans} me={me} provider={catalog.paymentProvider} guarantee={guarantee} examDays={examDays} />
               </div>
             </>
           ) : (
@@ -142,7 +191,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
         {cheapestSeat !== null && (
           <section aria-labelledby="groupe" className="flex flex-col rounded-carte border-2 border-ocre-500 bg-white p-6 shadow-carte">
-            <p className="self-start rounded-full bg-ocre-100 px-2.5 py-0.5 text-xs font-bold text-ocre-700">Pour votre groupe</p>
+            <p className="self-start rounded-full bg-ocre-100 px-2.5 py-0.5 text-petit font-bold text-ocre-700">Pour votre groupe</p>
             <h2 id="groupe" className="mt-3 text-[1.5rem]">
               <GroupIcon className="mr-2 inline size-6 align-[-0.2em] text-ocre-700" />
               Associations et structures
@@ -175,6 +224,24 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         )}
       </div>
 
+      <ul className="mt-10 grid gap-3 rounded-carte border border-ligne bg-white p-4 text-petit shadow-carte sm:grid-cols-2 lg:grid-cols-4">
+        {reassurance(catalog.paymentProvider, guaranteeDays).map((item) => (
+          <li key={item.text} className="flex items-center gap-3">
+            <span className="grid size-10 flex-none place-items-center rounded-full bg-sapin-50 text-sapin-700">
+              <NavIcon name={item.icon} className="size-5" />
+            </span>
+            {item.detail ? (
+              <span>
+                <strong className="block">{item.text}</strong>
+                <span className="text-encre-doux">{item.detail}</span>
+              </span>
+            ) : (
+              item.text
+            )}
+          </li>
+        ))}
+      </ul>
+
       <section aria-labelledby="comparatif" className="mt-12">
         <h2 id="comparatif" className="text-[1.5rem]">
           Gratuit ou Premium : le détail
@@ -187,7 +254,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   Inclus
                 </th>
                 <th scope="col" className="px-4 py-3 font-bold">
-                  Gratuit
+                  Compte gratuit
                 </th>
                 <th scope="col" className="px-4 py-3 font-bold text-sapin-700">
                   Premium
@@ -217,8 +284,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             </tbody>
           </table>
           <p className="border-t border-ligne px-4 py-3 text-petit text-encre-doux">
-            L’offre gratuite fonctionne sans inscription : votre progression est gardée sur cet appareil. Avec l’offre associations,
-            chaque personne a le même accès que le Premium, pendant 6 mois.
+            Essayez {catalog.free.anonymousTrialQuestions} questions sans inscription. Pour continuer, l’offre gratuite demande un compte
+            gratuit (une adresse email et un mot de passe) : vos réponses de l’essai sont gardées. Avec l’offre associations, chaque
+            personne a le même accès que le Premium, pendant 6 mois.
           </p>
         </div>
       </section>
@@ -241,61 +309,109 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <h2 id="questions-tarifs" className="text-[1.5rem]">
           Vos questions
         </h2>
-        <dl className="mt-4 grid gap-5">
-          <div>
-            <dt className="font-bold">Est-ce un abonnement ?</dt>
-            <dd className="mt-1 text-encre-doux">Non. Vous payez une fois, l’accès dure 3 mois puis s’arrête seul. Rien n’est prélevé ensuite.</dd>
-          </div>
-          <div>
-            <dt className="font-bold">Et si mon examen est repoussé ?</dt>
-            <dd className="mt-1 text-encre-doux">
-              Depuis votre compte, vous pouvez prolonger gratuitement votre pass de 30 jours, une fois. Rien n’est prélevé.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold">Mon association peut-elle payer pour moi ?</dt>
-            <dd className="mt-1 text-encre-doux">
-              Oui. Une association, un centre social ou un organisme de formation peut vous offrir une place : il vous donne un lien ou un
-              code, et vous activez votre accès depuis la page{' '}
-              <Link href="/rejoindre" className="text-sapin-700 underline underline-offset-4">
-                J’ai un code de ma structure
-              </Link>
-              .
-              <ProposeToAssociation className="mt-3" />
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold">Qui est derrière ce site ?</dt>
-            <dd className="mt-1 text-encre-doux">
-              Le nom de l’entreprise qui édite le site, son adresse et son immatriculation figurent dans les{' '}
-              <Link href="/mentions-legales" className="text-sapin-700 underline underline-offset-4">
-                mentions légales
-              </Link>
-              . Vous pouvez nous écrire à tout moment depuis la page contact.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold">Le site est-il officiel ?</dt>
-            <dd className="mt-1 text-encre-doux">
-              Non. C’est une plateforme indépendante, sans lien avec l’administration. Personne ne peut vous vendre l’attestation : il faut
-              réussir l’examen officiel.
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold">Et si j’ai un problème ?</dt>
-            <dd className="mt-1 text-encre-doux">
-              Écrivez-nous depuis la{' '}
-              <Link href="/contact" className="text-sapin-700 underline underline-offset-4">
-                page contact
-              </Link>
-              . Les conditions de remboursement sont dans les{' '}
-              <Link href="/cgv" className="text-sapin-700 underline underline-offset-4">
-                conditions générales de vente
-              </Link>
-              .
-            </dd>
-          </div>
-        </dl>
+        <div className="mt-4">
+          <FaqAccordion
+            items={[
+              ...(breakdowns.length > 0
+                ? [
+                    {
+                      question: 'Combien de questions y a-t-il ?',
+                      answer: (
+                        <>
+                          <ul className="grid gap-2">
+                            {breakdowns.map((item) => (
+                              <li key={item.slug}>
+                                <strong className="text-encre">{item.title}</strong> : {item.text}.
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="mt-3">
+                            Le ministère publie les énoncés des questions de connaissance, sans les réponses. Il ne publie pas les mises en
+                            situation : celles du site sont rédigées par {site.name} pour s’entraîner. Le pass Premium ouvre toutes les questions de
+                            votre parcours.
+                          </p>
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
+              {
+                question: 'Et si le Premium ne me convient pas ?',
+                answer: (
+                  <>
+                    Vous êtes remboursé sur simple demande pendant {guaranteeDays} jours après le paiement, sans donner de raison. Vous le
+                    demandez depuis votre compte, dans « Mes achats », en un geste. Votre accès Premium s’arrête dès la demande, et l’argent
+                    revient sur votre moyen de paiement sous quelques jours, selon votre banque. Cette garantie vaut pour les pass de 1, 3 ou 6
+                    mois, une seule fois par personne. Elle ne concerne pas les packs de places des associations. Le détail est dans les{' '}
+                    <Link href="/cgv" className="text-sapin-700 underline underline-offset-4">
+                      conditions générales de vente
+                    </Link>
+                    .
+                  </>
+                ),
+              },
+              {
+                question: 'Est-ce un abonnement ?',
+                answer: 'Non. Vous payez une fois, l’accès dure 1, 3 ou 6 mois selon le pass choisi, puis s’arrête seul. Rien n’est prélevé ensuite.',
+              },
+              {
+                question: 'Et si mon examen est repoussé ?',
+                answer: 'Depuis votre compte, vous pouvez prolonger gratuitement votre pass de 30 jours, une fois. Rien n’est prélevé.',
+              },
+              {
+                question: 'Mon association peut-elle payer pour moi ?',
+                answer: (
+                  <>
+                    Oui. Une association, un centre social ou un organisme de formation peut vous offrir une place : il vous donne un lien ou
+                    un code, et vous activez votre accès depuis la page{' '}
+                    <Link href="/rejoindre" className="text-sapin-700 underline underline-offset-4">
+                      J’ai un code de ma structure
+                    </Link>
+                    .
+                    <ProposeToAssociation className="mt-3" />
+                  </>
+                ),
+              },
+              {
+                question: 'Qui est derrière ce site ?',
+                answer: (
+                  <>
+                    Le site est édité par Ramsin, une entreprise installée à Fresnes (Val-de-Marne). Voyez la page{' '}
+                    <Link href="/qui-sommes-nous" className="text-sapin-700 underline underline-offset-4">
+                      Qui sommes-nous
+                    </Link>{' '}
+                    et les{' '}
+                    <Link href="/mentions-legales" className="text-sapin-700 underline underline-offset-4">
+                      mentions légales
+                    </Link>
+                    . Vous pouvez nous écrire à tout moment depuis la page contact.
+                  </>
+                ),
+              },
+              {
+                question: 'Le site est-il officiel ?',
+                answer:
+                  'Non. C’est une plateforme indépendante, sans lien avec l’administration. Personne ne peut vous vendre l’attestation : il faut réussir l’examen officiel.',
+              },
+              {
+                question: 'Et si j’ai un problème ?',
+                answer: (
+                  <>
+                    Écrivez-nous depuis la{' '}
+                    <Link href="/contact" className="text-sapin-700 underline underline-offset-4">
+                      page contact
+                    </Link>
+                    . Les conditions de remboursement sont dans les{' '}
+                    <Link href="/cgv" className="text-sapin-700 underline underline-offset-4">
+                      conditions générales de vente
+                    </Link>
+                    .
+                  </>
+                ),
+              },
+            ]}
+          />
+        </div>
       </section>
     </div>
   );

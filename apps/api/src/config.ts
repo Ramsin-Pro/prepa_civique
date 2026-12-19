@@ -29,9 +29,9 @@ const schema = z.object({
   // Développement seulement : affiche aussi les questions « à relire ». Jamais en production (cahier §7).
   CONTENT_PREVIEW: flag,
   // Version des CGU acceptée à l'inscription (E05).
-  TERMS_VERSION: z.string().default('2026-10-31'),
+  TERMS_VERSION: z.string().default('2026-11-01'),
   // Version des CGV acceptée à chaque commande (E15).
-  SALES_TERMS_VERSION: z.string().default('2026-10-31'),
+  SALES_TERMS_VERSION: z.string().default('2026-11-01'),
 
   // Emails transactionnels (Brevo en production, Mailpit en développement)
   SMTP_HOST: optional,
@@ -54,12 +54,16 @@ const schema = z.object({
   SPEECH_VOICE: z.string().default('fr-FR-RemyMultilingualNeural'),
 
   // Offre gratuite (décision n° 3 de docs/direction-artistique.md)
-  FREE_QUESTIONS_PER_TOPIC: z.coerce.number().int().min(0).default(10),
+  FREE_QUESTIONS_PER_TOPIC: z.coerce.number().int().min(0).default(20),
   FREE_EXAMS: z.coerce.number().int().min(0).default(1),
+  // Essai sans compte : questions d'entraînement corrigées pour un visiteur anonyme, tous parcours et modes confondus.
+  // Au-delà, un compte gratuit est demandé (la progression faite pendant l'essai le rejoint).
+  ANONYMOUS_TRIAL_QUESTIONS: z.coerce.number().int().min(0).default(40),
   // Prolongation gratuite d'un pass, une fois, si l'examen est repoussé (décision n° 24). 0 : pas de prolongation.
   PREMIUM_EXTENSION_DAYS: z.coerce.number().int().min(0).max(180).default(30),
   // Page publique où laisser un avis (Google, Trustpilot…). Sans adresse, le site ne propose pas d'avis externe.
-  REVIEW_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
+  // Adresse web seulement (le site en fait un lien) : jamais javascript: ou data:.
+  REVIEW_URL: z.preprocess(blankAsUndefined, z.url({ protocol: /^https?$/ }).optional()),
 
   // Double authentification des comptes du back-office (A09) : obligatoire en production.
   ADMIN_MFA_REQUIRED: flag,
@@ -91,6 +95,10 @@ export function productionProblems(settings: {
   smtpHost: string | undefined;
   brevoApiKey?: string | undefined;
   resendApiKey?: string | undefined;
+  /** Secret partagé avec le site, qui relaie tous les appels du navigateur (voir http/client-ip.ts). */
+  proxySecret: string | undefined;
+  stripeSecretKey?: string | undefined;
+  stripeWebhookSecret?: string | undefined;
 }): string[] {
   const problems: string[] = [];
   if (!isHttps(settings.publicUrl)) problems.push('PUBLIC_URL : doit commencer par https://');
@@ -108,6 +116,17 @@ export function productionProblems(settings: {
   const smtpHost = settings.smtpHost?.trim().toLowerCase();
   if (!settings.resendApiKey && !settings.brevoApiKey && (!smtpHost || LOCAL_SMTP_HOSTS.includes(smtpHost))) {
     problems.push('RESEND_API_KEY (ou BREVO_API_KEY, SMTP_HOST) : il faut un vrai service d’emails, pas Mailpit (dans Docker : DOCKER_SMTP_HOST)');
+  }
+  // Sans secret partagé, l'API voit l'adresse du serveur du site pour tous les visiteurs : les limites d'essais
+  // (connexion, inscription, formulaires) seraient communes à tout le monde, et vite atteintes par tous en même temps.
+  if (!settings.proxySecret) {
+    problems.push('PROXY_SECRET : obligatoire, la même valeur sur l’API et sur le site (sinon toutes les limites d’essais sont partagées par tous les visiteurs)');
+  } else if (settings.proxySecret === settings.appSecret) {
+    problems.push('PROXY_SECRET : doit être différent d’APP_SECRET');
+  }
+  // Sans secret de webhook, aucune notification de Stripe n'est acceptée : les paiements ne seraient jamais activés.
+  if (settings.stripeSecretKey && !settings.stripeWebhookSecret) {
+    problems.push('STRIPE_WEBHOOK_SECRET : obligatoire avec STRIPE_SECRET_KEY, sinon aucun paiement n’est confirmé');
   }
   return problems;
 }
@@ -159,6 +178,7 @@ export function readConfig(source: Record<string, string | undefined>) {
       questionsPerTopic: env.FREE_QUESTIONS_PER_TOPIC,
       exams: env.FREE_EXAMS,
     },
+    anonymousTrialQuestions: env.ANONYMOUS_TRIAL_QUESTIONS,
     premiumExtensionDays: env.PREMIUM_EXTENSION_DAYS,
     reviewUrl: env.REVIEW_URL,
     adminMfaRequired: env.ADMIN_MFA_REQUIRED ? env.ADMIN_MFA_REQUIRED === 'true' : production,
@@ -178,6 +198,9 @@ export function readConfig(source: Record<string, string | undefined>) {
       smtpHost: settings.mail.host,
       brevoApiKey: settings.mail.brevoApiKey,
       resendApiKey: settings.mail.resendApiKey,
+      proxySecret: settings.proxySecret,
+      stripeSecretKey: settings.stripe.secretKey,
+      stripeWebhookSecret: settings.stripe.webhookSecret,
     });
     const list = problems.map((problem) => `\n  - ${problem}`).join('');
     if (problems.length > 0 && !isLocalUrl(publicUrl)) {

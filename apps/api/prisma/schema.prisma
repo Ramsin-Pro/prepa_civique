@@ -110,6 +110,9 @@ model Question {
   topic             Topic                  @relation(fields: [topicId], references: [id])
   /// Notion de l'arrêté (par ex. devise-et-symboles), utilisée pour composer l'examen blanc.
   notion            String?
+  /// Lieu d'une mise en situation (audit du 21/11/2026, R10), dans la liste fermée SCENE_PLACES (seed/content.ts) :
+  /// ecole, mairie, travail, logement, rue, transports, medias, police. Vide pour les autres questions, ou sans lieu net.
+  scenePlace        String?                @map("scene_place")
   /// D'où vient l'énoncé : la liste officielle pour une question officielle, sinon vide.
   statementSourceId Int?                   @map("statement_source_id")
   statementSource   Source?                @relation("StatementSource", fields: [statementSourceId], references: [id])
@@ -193,6 +196,10 @@ model RevisionSheet {
   position        Int             @default(0)
   title           String
   summary         String
+  /// « L'essentiel en 3 phrases » (audit du 21/11/2026, R16) : 3 phrases courtes tirées de la fiche, affichées en tête.
+  essentials      String[]        @default([])
+  /// Un seul repère pour mémoriser, « Retenez : … » (audit UX du 21/11/2026, R16). Facultatif.
+  memoryTip       String?         @map("memory_tip")
   keyPoints       String[]        @map("key_points")
   examples        String[]
   /// [{ term, definition }]
@@ -302,6 +309,24 @@ model ExamTemplateQuota {
 }
 
 /// Tentative d'examen blanc, rattachée à un apprenant (visiteur anonyme ou compte).
+/// Mode de l'examen blanc, choisi avant de commencer et fixé pour toute la tentative (décision n° 34).
+enum ExamMode {
+  /// Comme le jour de l'examen : temps du modèle d'examen, sans aide. Seul ce mode dit « seuil atteint ».
+  REAL
+  /// Examen personnalisé : la personne règle le temps, la lecture à voix haute et la taille du texte.
+  CUSTOM
+}
+
+/// Temps accordé pour un examen blanc.
+enum ExamTiming {
+  /// Le temps du modèle d'examen (45 minutes).
+  STANDARD
+  /// Temps majoré d'un tiers (1 heure pour 45 minutes).
+  EXTENDED
+  /// Sans chronomètre : l'examen reste ouvert plusieurs jours (UNTIMED_EXAM_DAYS), puis expire comme les autres.
+  UNTIMED
+}
+
 model ExamAttempt {
   id         String                @id @default(uuid()) @db.Uuid
   templateId Int                   @map("template_id")
@@ -309,9 +334,16 @@ model ExamAttempt {
   /// Apprenant : empreinte du cookie visiteur, ou « user:<id> » pour un compte.
   learnerKey String                @map("visitor_hash")
   startedAt  DateTime              @default(now()) @map("started_at")
+  /// Fin du temps, calculée par le serveur au départ selon le mode : c'est elle qui refuse les réponses en retard.
   expiresAt  DateTime              @map("expires_at")
   endedAt    DateTime?             @map("ended_at")
   score      Int?
+  mode       ExamMode              @default(REAL)
+  timing     ExamTiming            @default(STANDARD)
+  /// Examen personnalisé : bouton « Écouter » sur chaque question.
+  readAloud  Boolean               @default(false) @map("read_aloud")
+  /// Examen personnalisé : énoncés et réponses en plus grand.
+  largeText  Boolean               @default(false) @map("large_text")
   items      ExamAttemptQuestion[]
 
   @@index([learnerKey, endedAt])
@@ -335,6 +367,8 @@ model ExamAttemptQuestion {
 
   @@unique([attemptId, position])
   @@unique([attemptId, questionId])
+  /// Recherche des examens ouverts qui contiennent une question (entraînement, audio, correction).
+  @@index([questionId])
   @@map("exam_attempt_questions")
 }
 
@@ -739,6 +773,8 @@ model AnalyticsEvent {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([type, day])
+  /// Les statistiques filtrent aussi sur le jour seul (une ligne par réponse : la table grossit vite).
+  @@index([day])
   @@map("analytics_events")
 }
 

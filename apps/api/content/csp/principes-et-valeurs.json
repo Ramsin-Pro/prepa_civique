@@ -728,6 +728,7 @@
       "reference": "CSP-PVS-001",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "ecole",
       "statement": "Votre enfant entre dans un collège public. Il veut porter un signe religieux bien visible au collège. Que dit la loi ?",
       "answers": [
         "C’est interdit dans les écoles, collèges et lycées publics",
@@ -747,6 +748,7 @@
       "reference": "CSP-PVS-002",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "ecole",
       "statement": "Votre enfant est au collège public. Il ne veut pas aller au cours de natation pour une raison religieuse. Que dit la loi ?",
       "answers": [
         "Il doit suivre ce cours, comme les autres élèves",
@@ -767,6 +769,7 @@
       "reference": "CSP-PVS-003",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "mairie",
       "statement": "Vous travaillez à l’accueil de la mairie. Vous voulez porter un signe religieux visible pendant votre travail. Que dit la loi ?",
       "answers": [
         "C’est interdit : un agent public doit rester neutre",
@@ -786,6 +789,7 @@
       "reference": "CSP-PVS-004",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "mairie",
       "statement": "Vous allez à la mairie pour inscrire votre enfant à l’école. Vous portez un signe religieux qui ne cache pas votre visage. Que dit la loi ?",
       "answers": [
         "C’est autorisé : la neutralité concerne les agents, pas les usagers",
@@ -806,6 +810,7 @@
       "reference": "CSP-PVS-005",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": null,
       "statement": "Vous allez vous marier. Vous voulez aussi une cérémonie religieuse. Que dit la loi ?",
       "answers": [
         "Le mariage à la mairie doit avoir lieu avant la cérémonie religieuse",
@@ -826,6 +831,7 @@
       "reference": "CSP-PVS-006",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Au travail, un collègue vous demande tous les jours de changer de religion. Vous ne voulez pas. Que dit la loi ?",
       "answers": [
         "Vous êtes libre : chacun choisit d’avoir une religion ou non",
@@ -845,6 +851,7 @@
       "reference": "CSP-PVS-007",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Dans votre entreprise, une femme et un homme font le même travail, avec la même expérience. L’homme est mieux payé. Que dit la loi ?",
       "answers": [
         "C’est interdit : leur salaire doit être le même",
@@ -864,6 +871,7 @@
       "reference": "CSP-PVS-008",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Votre époux ou votre épouse dit que vous devez avoir son accord pour travailler. Que dit la loi ?",
       "answers": [
         "Chaque époux peut travailler sans l’accord de l’autre",
@@ -883,6 +891,7 @@
       "reference": "CSP-PVS-009",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Vous passez un entretien d’embauche. Le recruteur vous demande si vous êtes enceinte. Que dit la loi ?",
       "answers": [
         "Vous n’êtes pas obligée de répondre à cette question",
@@ -902,6 +911,7 @@
       "reference": "CSP-PVS-010",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Au travail, votre collègue fait souvent des blagues humiliantes sur les femmes. Que dit la loi ?",
       "answers": [
         "C’est interdit : ce sont des agissements sexistes",
@@ -921,6 +931,7 @@
       "reference": "CSP-PVS-011",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "travail",
       "statement": "Pendant la pause, votre collègue critique une décision du gouvernement. Que dit la loi ?",
       "answers": [
         "Il a le droit : c’est la liberté d’expression",
@@ -940,6 +951,7 @@
       "reference": "CSP-PVS-012",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "medias",
       "statement": "Sur un réseau social, vous voyez un message qui appelle à la violence contre les personnes d’une religion. Que dit la loi ?",
       "answers": [
         "C’est interdit et puni, même sur Internet",
@@ -959,6 +971,7 @@
       "reference": "CSP-PVS-013",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "medias",
       "statement": "Un journal publie un dessin qui critique une religion. Votre ami dit que c’est interdit en France. Que dit la loi ?",
       "answers": [
         "C’est autorisé : on peut critiquer une religion",
@@ -979,6 +992,7 @@
       "reference": "CSP-PVS-014",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Vous cherchez un appartement. Le propriétaire dit qu’il ne loue pas aux personnes de votre origine. Que dit la loi ?",
       "answers": [
         "C’est une discrimination interdite par la loi",
@@ -998,6 +1012,7 @@
       "reference": "CSP-PVS-015",
       "type": "ORIGINAL_SITUATION",
       "notion": null,
+      "scenePlace": "logement",
       "statement": "Votre voisin est âgé et vit seul. Pendant une forte canicule, vous ne l’avez pas vu depuis deux jours. Que faites-vous ?",
       "answers": [
         "Vous frappez à sa porte pour prendre de ses nouvelles",

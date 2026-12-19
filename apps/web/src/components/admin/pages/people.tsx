@@ -133,8 +133,8 @@ export function UsersAdmin() {
                       <Link href={`/admin/utilisateurs/${user.id}`} className="font-bold text-sapin-700 underline underline-offset-4">
                         {user.email}
                       </Link>
-                      {user.status === 'DISABLED' && <span className="ml-2 text-xs font-bold text-brique-700">désactivé</span>}
-                      {!user.emailVerifiedAt && <span className="ml-2 text-xs text-encre-doux">email non confirmé</span>}
+                      {user.status === 'DISABLED' && <span className="ml-2 text-petit font-bold text-brique-700">désactivé</span>}
+                      {!user.emailVerifiedAt && <span className="ml-2 text-petit text-encre-doux">email non confirmé</span>}
                     </td>
                     <td className={tdClasses}>{ROLES[user.role]}</td>
                     <td className={tdClasses}>{user.path?.title ?? '—'}</td>
@@ -288,7 +288,7 @@ export function UserAdmin({ id }: { id: string }) {
             </ul>
           )}
           {rights.superAdmin && (
-            <form onSubmit={grant} className="mt-4 grid gap-2 border-t border-ligne pt-4">
+            <form method="post" onSubmit={grant} className="mt-4 grid gap-2 border-t border-ligne pt-4">
               <p className="text-petit font-bold">Offrir un accès Premium (geste commercial)</p>
               <div className="flex flex-wrap gap-2">
                 <input name="days" type="number" min={1} max={365} defaultValue={30} aria-label="Nombre de jours" className={`${inputSmall} w-24`} />
@@ -433,7 +433,7 @@ export function OrdersAdmin() {
                       <Link href={`/admin/utilisateurs/${order.user.id}`} className="text-sapin-700 underline underline-offset-4">
                         {order.user.email}
                       </Link>
-                      <span className="block text-xs text-encre-doux">{order.id}</span>
+                      <span className="block text-petit text-encre-doux">{order.id}</span>
                     </td>
                     <td className={tdClasses}>{order.plan.name}</td>
                     <td className={tdClasses}>{formatMoney(order.amountCents, order.currency)}</td>
@@ -594,7 +594,7 @@ export function AuditAdmin() {
                     <td className={tdClasses}>
                       {entry.entity} {entry.entityId}
                     </td>
-                    <td className={`${tdClasses} max-w-xs break-words text-xs`}>{entry.details ? JSON.stringify(entry.details) : ''}</td>
+                    <td className={`${tdClasses} max-w-xs break-words text-petit`}>{entry.details ? JSON.stringify(entry.details) : ''}</td>
                   </tr>
                 ))}
               </tbody>

@@ -5,12 +5,19 @@ import { useState, type FormEvent } from 'react';
 import { buttonClasses } from '@/components/button';
 import { Checkbox, Field, FormAlert, PasswordField } from '@/components/form';
 import { rememberInvitation } from '@/components/organizations/organization-fields';
+import { useTrackAccountView } from '@/lib/analytics';
 import { readChannel } from '@/lib/channel';
 import { RequestError, errorMessage, send } from '@/lib/client';
+import { INVITATION_CODE, rememberReturn, withWelcome } from '@/lib/navigation';
 
 type PathOption = { slug: string; title: string };
+// Nouvelle adresse : 201 et connectée. Adresse déjà inscrite : 202 et réponse générique (voir l'API, /register).
+type RegisterResult = { status: 'signed_in'; emailVerified: boolean } | { status: 'accepted'; message: string };
 
-/** Inscription (E05) : email, mot de passe, CGU obligatoires, consentement marketing séparé et facultatif. */
+/**
+ * Inscription (E05) : email, mot de passe (une seule saisie, avec « Afficher »), CGU obligatoires, consentement marketing
+ * séparé et facultatif. Une nouvelle adresse est connectée tout de suite et revient sur la page d'origine.
+ */
 export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]; defaultPath?: string; next: string }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,9 +28,12 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Entonnoir du compte (P1-5) : le formulaire d'inscription est affiché.
+  useTrackAccountView({ event: 'signup_start', path: paths.some((path) => path.slug === defaultPath) ? defaultPath : undefined });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
     setFields({});
     if (!acceptTerms) {
@@ -32,7 +42,7 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
     }
     setSubmitting(true);
     try {
-      await send('POST', '/api/auth/register', {
+      const result = await send<RegisterResult>('POST', '/api/auth/register', {
         email,
         password,
         acceptTerms: true,
@@ -41,13 +51,23 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
         channel: readChannel() ?? undefined,
       });
       // Venue d'un lien d'invitation : il est gardé pour l'après-confirmation, même si la page de la structure n'a pas pu le noter.
-      const invitation = /^\/rejoindre\/([A-Za-z0-9-]{6,16})$/.exec(next);
-      if (invitation) rememberInvitation(invitation[1]!);
+      const invitationCode = /^\/rejoindre\/([^/?#]+)$/.exec(next)?.[1];
+      const invitation = invitationCode && INVITATION_CODE.test(invitationCode) ? invitationCode : null;
+      if (invitation) rememberInvitation(invitation);
+      // Venue d'une page précise (fin de l'essai sans compte, examen blanc…) : on y revient après la confirmation.
+      rememberReturn(!invitation && next !== '/espace' ? next : null);
+      if (result.status === 'signed_in') {
+        // Nouvelle adresse : connectée tout de suite (décision n° 31). Rechargement complet vers la page d'origine, pour
+        // que l'en-tête et les pages serveur voient la session ; elle affiche une fois le message d'accueil.
+        window.location.assign(withWelcome(next));
+        return;
+      }
+      // Adresse déjà inscrite : la réponse générique de l'API, sans session. La page ne le révèle pas.
       setSentTo(email.trim().toLowerCase());
+      setSubmitting(false);
     } catch (caught) {
       setError(errorMessage(caught));
       if (caught instanceof RequestError) setFields(caught.fields);
-    } finally {
       setSubmitting(false);
     }
   }
@@ -55,7 +75,7 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
   if (sentTo) return <CheckYourEmail email={sentTo} next={next} />;
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-5">
+    <form method="post" onSubmit={submit} noValidate className="grid gap-5">
       {error && <FormAlert reveal>{error}</FormAlert>}
       <Field
         label="Adresse email"
@@ -107,7 +127,7 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
         <Link href="/confidentialite" target="_blank" className="text-sapin-700 underline underline-offset-4">
           politique de confidentialité
         </Link>
-        .
+        . J’ai au moins 15 ans.
       </Checkbox>
       <Checkbox checked={marketingConsent} onChange={(event) => setMarketingConsent(event.target.checked)}>
         Je veux recevoir par email des conseils de révision et des offres. Facultatif : vous pouvez vous désinscrire à tout moment.
@@ -126,18 +146,26 @@ export function RegisterForm({ paths, defaultPath, next }: { paths: PathOption[]
   );
 }
 
-/** Après l'inscription : la même réponse, que l'adresse soit déjà inscrite ou non (aucune information divulguée). */
+/**
+ * Après l'inscription d'une adresse déjà inscrite : le message de toujours, sans dire que le compte existe (l'email
+ * « vous avez déjà un compte » le dit à la seule personne concernée).
+ */
 export function CheckYourEmail({ email, next }: { email: string; next: string }) {
   const [resent, setResent] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function resend() {
+    if (resending) return;
+    setResending(true);
     setError(null);
     try {
       await send('POST', '/api/auth/resend-verification', { email });
       setResent(true);
     } catch (caught) {
       setError(errorMessage(caught));
+    } finally {
+      setResending(false);
     }
   }
 
@@ -160,8 +188,8 @@ export function CheckYourEmail({ email, next }: { email: string; next: string })
       )}
       {error && <FormAlert reveal>{error}</FormAlert>}
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={resend} disabled={resent} className={buttonClasses('secondary')}>
-          {resent ? 'Lien renvoyé' : 'Renvoyer le lien'}
+        <button type="button" onClick={resend} disabled={resent || resending} className={buttonClasses('secondary')}>
+          {resent ? 'Lien renvoyé' : resending ? 'Envoi…' : 'Renvoyer le lien'}
         </button>
         <Link href={`/connexion?suite=${encodeURIComponent(next)}`} className={buttonClasses('quiet')}>
           J’ai confirmé, me connecter

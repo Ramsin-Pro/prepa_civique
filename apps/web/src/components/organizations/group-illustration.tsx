@@ -1,5 +1,7 @@
 // Aperçu décoratif de l'espace d'une structure, en haut de la page associations : places, code à dicter, emails
-// masqués. Les valeurs sont des exemples ; les lecteurs d'écran l'ignorent, le texte de la page dit déjà tout.
+// masqués. Les valeurs sont des exemples, et l'étiquette « Exemple d'écran » le dit (audit du 21/11/2026, P1-4) :
+// personne ne doit y voir de vraies personnes ni de vrais chiffres. Les lecteurs d'écran l'ignorent, le texte de la
+// page dit déjà tout.
 const people = [
   { email: 'am••••@gmail.com', date: 'activée le 3 nov.' },
   { email: 'ka••••@orange.fr', date: 'activée le 5 nov.' },
@@ -9,8 +11,12 @@ const people = [
 export function GroupIllustration() {
   return (
     <div aria-hidden="true" className="mx-auto w-full max-w-md">
+      <p className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-petit">
+        <span className="rounded-full border-2 border-encre bg-white px-3 py-0.5 font-bold">Exemple d’écran</span>
+        <span className="text-encre-doux">Noms et chiffres fictifs</span>
+      </p>
       <div className="rotate-1 rounded-carte border border-ligne bg-white p-6 shadow-carte">
-        <p className="text-[0.8rem] font-bold uppercase tracking-[0.08em] text-encre-doux">Votre espace structure</p>
+        <p className="text-petit font-bold uppercase tracking-[0.08em] text-encre-doux">Votre espace structure</p>
         <p className="mt-2 font-titre text-[1.375rem] font-semibold">Association du quartier</p>
         <p className="mt-4 text-petit">
           <strong className="font-titre text-[1.75rem]">18</strong> places activées sur 25

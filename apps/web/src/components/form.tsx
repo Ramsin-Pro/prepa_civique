@@ -78,7 +78,7 @@ export function PasswordField({ label, hint, error, id, ...input }: Omit<FieldPr
             onClick={() => setVisible((value) => !value)}
             aria-controls={fieldId}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-1.5 my-auto h-9 rounded-md px-2.5 text-petit font-bold text-sapin-700 hover:underline"
+            className="absolute inset-y-0 right-1.5 my-auto h-11 rounded-md px-3 text-petit font-bold text-sapin-700 hover:underline"
           >
             {visible ? 'Masquer' : 'Afficher'}
           </button>

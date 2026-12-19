@@ -99,6 +99,8 @@ Laissez **vides** (ou absentes) `COOKIE_SECURE`, `CONTENT_PREVIEW`, `ADMIN_MFA_R
 | `PUBLIC_URL` | `https://www.votre-domaine.fr` |
 | `PROXY_SECRET` | le même secret que sur Railway |
 
+**Le build de production Vercel s'arrête volontairement** si `API_INTERNAL_URL` ou `PUBLIC_URL` ne commence pas par `https://`, ou si `PROXY_SECRET` manque ou fait moins de 32 caractères. Le message du build dit quelle variable corriger. Tant que le nom de domaine n'est pas acheté, `PUBLIC_URL` vaut l'adresse Vercel, par exemple `https://prepa-civique.vercel.app`.
+
 3. Déployez, puis **Settings → Domains** : ajoutez `www.votre-domaine.fr` et `votre-domaine.fr` (redirection vers www), avec les enregistrements DNS indiqués par Vercel.
 4. Si vous modifiez une variable, redéployez : elle n'est prise en compte qu'au build suivant.
 

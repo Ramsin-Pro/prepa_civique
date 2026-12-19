@@ -1,0 +1,16 @@
+url: http://localhost:3001
+name: Connexion du compte apprenant de démonstration (sous-scénario)
+tags:
+  - sous-scenario
+---
+# Appelé avec runFlow par les scénarios réservés aux comptes (examen blanc, révision à l'écoute), avec la page
+# où revenir dans SUITE. Le compte est créé par npm run db:seed en développement ; son mot de passe est lu dans
+# la variable DEV_LEARNER_PASSWORD, passée avec -e, jamais écrit dans ce fichier.
+- openLink: http://localhost:3001/connexion?suite=${SUITE}
+- assertVisible: "Se connecter"
+- tapOn: "Adresse email"
+- inputText: "apprenant@repere.test"
+- tapOn: "Mot de passe"
+- inputText: ${DEV_LEARNER_PASSWORD}
+# « Se connecter » est aussi le titre de la page et un lien de l'en-tête : on valide le formulaire au clavier.
+- pressKey: Enter

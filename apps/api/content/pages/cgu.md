@@ -4,11 +4,11 @@ title: Conditions générales d'utilisation
 ---
 > Projet de texte, à faire valider par un juriste avant la mise en ligne.
 
-Version en vigueur au : [À COMPLÉTER : date d'entrée en vigueur ; elle doit correspondre à la version enregistrée lors de l'inscription]
+Version en vigueur au : 1er novembre 2026
 
 ## 1. Objet
 
-Ces conditions générales d'utilisation (CGU) expliquent comment utiliser le site Repère [À COMPLÉTER : adresse du site ; « Repère » est un nom de travail]. Elles fixent vos droits et vos obligations, et les nôtres.
+Ces conditions générales d'utilisation (CGU) expliquent comment utiliser le site Repère [À COMPLÉTER : adresse du site, quand le nom de domaine sera acheté]. Elles fixent vos droits et vos obligations, et les nôtres.
 
 Le site aide à préparer l'examen civique, pour trois démarches : la carte de séjour pluriannuelle (CSP), la carte de résident et la naturalisation. Il propose :
 
@@ -24,7 +24,7 @@ L'achat du pass Premium est aussi encadré par les [conditions générales de ve
 
 ## 2. Éditeur
 
-Le site est édité par [À COMPLÉTER : dénomination sociale ; « Ramsin SASU » est à confirmer]. Toutes les informations sur l'éditeur sont dans les [mentions légales](/mentions-legales). Dans ces CGU, « nous » désigne l'éditeur et « vous » désigne la personne qui utilise le site.
+Le site est édité par RAMSIN, société par actions simplifiée dont le siège est à Fresnes. Toutes les informations sur l'éditeur sont dans les [mentions légales](/mentions-legales). Dans ces CGU, « nous » désigne l'éditeur et « vous » désigne la personne qui utilise le site.
 
 ## 3. Ce que le site n'est pas
 
@@ -42,9 +42,13 @@ Pour votre situation personnelle, consultez [service-public.gouv.fr](https://www
 
 ### Sans compte
 
-Vous pouvez vous entraîner gratuitement, sans créer de compte. Un cookie appelé « visiteur » garde votre progression sur ce navigateur. Il est décrit sur la page [Gestion des cookies](/cookies).
+Vous pouvez essayer le site sans créer de compte : jusqu'à 40 questions d'entraînement, corrigées et expliquées. Un cookie appelé « visiteur » garde vos réponses sur ce navigateur. Il est décrit sur la page [Gestion des cookies](/cookies). L'essai est compté pour ce navigateur : il ne recommence pas à zéro après une déconnexion.
 
-L'offre gratuite a des limites : 1 examen blanc complet et 10 questions par thème [À VÉRIFIER : limites provisoires, décision n° 3]. Ces limites sont indiquées clairement sur le site, avant que vous les atteigniez. Pour aller plus loin, vous pouvez acheter le pass Premium.
+Après ces 40 questions, un compte gratuit est nécessaire pour continuer. L'examen blanc et la révision à l'écoute sont réservés aux comptes.
+
+### Avec un compte gratuit
+
+L'offre gratuite a des limites : 1 examen blanc complet et 20 questions par thème. Ces limites sont indiquées clairement sur le site, avant que vous les atteigniez. Pour aller plus loin, vous pouvez acheter le pass Premium.
 
 ### Disponibilité
 
@@ -58,18 +62,22 @@ Pour utiliser le site, il faut une connexion à internet et un navigateur récen
 
 ### Création du compte
 
-Le compte est facultatif pour l'entraînement gratuit. Il permet de retrouver votre progression sur plusieurs appareils. Il est obligatoire pour acheter le pass Premium.
+Le compte est nécessaire pour continuer après l'essai sans compte, pour passer un examen blanc et pour acheter le pass Premium. Il est gratuit. Il permet aussi de retrouver votre progression sur plusieurs appareils.
 
 Pour créer un compte, vous donnez :
 
-- une adresse email valide, que vous confirmez avec le lien reçu par email (le lien est valable 48 heures) ;
+- une adresse email valide ;
 - un mot de passe personnel.
+
+Vous pouvez utiliser votre compte tout de suite. Nous vous envoyons un lien pour confirmer votre adresse email (le lien est valable 48 heures) : cette confirmation est nécessaire avant un achat.
 
 Vous acceptez aussi ces CGU. Si vous le souhaitez, vous pouvez accepter de recevoir des emails d'information : c'est une case séparée, facultative et jamais cochée à l'avance.
 
-Un compte est personnel : une personne, un compte. [À COMPLÉTER : âge minimum pour créer un compte, ou règles applicables aux mineurs]
+Un compte est personnel : une personne, un compte.
 
-Si vous vous êtes entraîné sans compte sur le même navigateur, votre progression est ajoutée à votre compte quand vous vous connectez.
+Il faut avoir au moins 15 ans pour créer un compte. En créant un compte, vous confirmez avoir au moins 15 ans.
+
+Si vous vous êtes entraîné sans compte sur le même navigateur, vos réponses sont ajoutées à votre compte quand vous vous connectez.
 
 ### Sécurité du compte
 
@@ -195,7 +203,7 @@ Nous pouvons faire évoluer le site : ajouter, modifier ou retirer des fonctions
 
 Nous pouvons modifier ces CGU, par exemple pour une nouvelle fonction ou un changement de la loi. La date de la version en vigueur est indiquée en haut de cette page.
 
-En cas de changement important, nous prévenons les personnes qui ont un compte, par email, [À COMPLÉTER : délai de prévenance, par exemple 15 jours] avant l'entrée en vigueur. Si vous n'êtes pas d'accord, vous pouvez supprimer votre compte.
+En cas de changement important, nous prévenons les personnes qui ont un compte, par email, au moins 7 jours avant l'entrée en vigueur. Si vous n'êtes pas d'accord, vous pouvez supprimer votre compte.
 
 Un changement des CGU ne réduit jamais les droits liés à un pass Premium déjà payé : les CGV acceptées lors de l'achat restent applicables à ce pass.
 
@@ -212,4 +220,4 @@ Si le litige n'est pas résolu, vous pouvez saisir le tribunal compétent selon 
 ## 17. Contact
 
 - Avec le [formulaire de contact](/contact)
-- Par email : [À COMPLÉTER : adresse email de contact]
+- Par email : contact@ramsin.fr

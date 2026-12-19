@@ -3,12 +3,15 @@
 import { useState } from 'react';
 import type { QuestionType } from '@/lib/types';
 import { AnswerLetter, TypeTag, optionClasses } from '../question-ui';
+import { ScenePlaceBanner, knownScenePlace } from '../scene-place';
 
 type PreviewQuestion = {
   type: QuestionType;
   statement: string;
   answers: { text: string; isCorrect: boolean }[];
   explanation: string;
+  /** Lieu d'une mise en situation (R10), affiché en bandeau comme sur le site. */
+  scenePlace?: string | null;
 };
 
 /**
@@ -18,6 +21,7 @@ type PreviewQuestion = {
 export function MobilePreview({ question }: { question: PreviewQuestion }) {
   const [corrected, setCorrected] = useState(false);
   const correctIndex = question.answers.findIndex((answer) => answer.isCorrect);
+  const place = question.type === 'ORIGINAL_SITUATION' ? knownScenePlace(question.scenePlace) : null;
 
   return (
     <div className="grid justify-items-center gap-3">
@@ -44,6 +48,7 @@ export function MobilePreview({ question }: { question: PreviewQuestion }) {
           <div>
             <TypeTag type={question.type} />
           </div>
+          {place && <ScenePlaceBanner place={place} />}
           <p className="font-texte text-enonce font-bold">{question.statement || 'Énoncé de la question'}</p>
           <div className="grid gap-2.5">
             {question.answers.map((answer, position) => {

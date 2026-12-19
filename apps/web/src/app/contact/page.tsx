@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Eyebrow } from '@/components/eyebrow';
 import { ContactForm } from '@/components/public/contact-form';
 import { pageMetadata } from '@/lib/seo';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 
 export const metadata = pageMetadata({ title: 'Contact', description: 'Une question sur le site, votre compte ou un paiement ? Écrivez-nous.', path: '/contact' });
 
@@ -10,7 +10,7 @@ export default function ContactPage() {
   return (
     <div className="mx-auto grid max-w-5xl gap-10 px-4 py-12 lg:grid-cols-[1fr_1.2fr]">
       <div>
-        <Eyebrow>Contact</Eyebrow>
+        <Breadcrumbs items={[{ name: 'Contact', href: '/contact' }]} />
         <h1 className="mt-2 text-[2.125rem] leading-tight">Une question ? Écrivez-nous</h1>
         <p className="mt-3 text-encre-doux">Nous répondons aux questions sur le site, votre compte, un paiement ou une erreur dans le contenu.</p>
         <div className="mt-6 rounded-carte bg-sapin-50 p-5">

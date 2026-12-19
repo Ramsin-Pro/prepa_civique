@@ -10,7 +10,7 @@ import { HttpError, notFound } from '../../http/errors.js';
 import { idParam, uuidParam } from '../../http/params.js';
 import { sendMail } from '../../mail/mailer.js';
 import { organizationPackMail, resetPasswordMail } from '../../mail/templates.js';
-import { ORGANIZATION_KINDS, addLicense, endMembership, newInviteCode, seatSummary } from '../../organizations/service.js';
+import { ORGANIZATION_KINDS, addLicense, endMembership, newInviteCode, oneLine, seatSummary } from '../../organizations/service.js';
 import { formatPrice } from '../../premium/fulfillment.js';
 
 // Associations et structures dans le back-office : demandes de devis, structures, packs de places réglés par
@@ -96,11 +96,11 @@ adminOrganizationsRouter.get('/organizations/:id', support, async (req, res) => 
 });
 
 const createBody = z.object({
-  name: z.string().trim().min(2).max(120),
+  name: oneLine(2, 120),
   kind: z.enum(ORGANIZATION_KINDS),
-  city: z.string().trim().max(80).optional(),
-  registration: z.string().trim().max(30).optional(),
-  contactName: z.string().trim().min(2).max(80),
+  city: oneLine(0, 80).optional(),
+  registration: oneLine(0, 30).optional(),
+  contactName: oneLine(2, 80),
   ownerEmail: z.email().max(254).transform((value) => value.toLowerCase()),
   requestId: z.number().int().positive().optional(),
 });

@@ -4,4 +4,5 @@ name: Page de progression
 - launchApp
 - assertVisible: "Où en êtes-vous ?"
 - assertVisible: "Prochaine étape"
-- assertVisible: "questions? acquises?"
+- assertVisible: "questions? réussies?"
+- assertVisible: "questions? retenues?"

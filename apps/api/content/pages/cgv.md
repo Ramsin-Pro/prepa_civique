@@ -4,11 +4,11 @@ title: Conditions générales de vente
 ---
 > Projet de texte, à faire valider par un juriste avant la mise en ligne.
 
-Version en vigueur au : [À COMPLÉTER : date d'entrée en vigueur]
+Version en vigueur au : 1er novembre 2026
 
 ## 1. Objet et champ d'application
 
-Ces conditions générales de vente (CGV) s'appliquent à l'achat du pass Premium sur le site Repère [À COMPLÉTER : adresse du site ; « Repère » est un nom de travail].
+Ces conditions générales de vente (CGV) s'appliquent à l'achat du pass Premium sur le site Repère [À COMPLÉTER : adresse du site, quand le nom de domaine sera acheté].
 
 Elles concernent les achats faits par des consommateurs, c'est-à-dire des personnes qui achètent pour leur usage personnel, et non pour leur activité professionnelle. Les packs de places achetés par des associations et d'autres structures suivent en plus les conditions particulières de l'article 17.
 
@@ -20,13 +20,13 @@ L'utilisation du site est aussi encadrée par les [conditions générales d'util
 
 Le pass Premium est vendu par :
 
-- **Dénomination sociale :** [À COMPLÉTER : dénomination exacte ; « Ramsin SASU » est à confirmer]
-- **Forme et capital :** [À COMPLÉTER : forme juridique et capital social]
-- **Siège social :** [À COMPLÉTER : adresse complète]
-- **Immatriculation :** RCS [À COMPLÉTER : ville du greffe], numéro SIREN [À COMPLÉTER]
-- **Numéro de TVA intracommunautaire :** [À COMPLÉTER]
-- **Email :** [À COMPLÉTER : adresse email du service client]
-- **Téléphone :** [À COMPLÉTER]
+- **Dénomination sociale :** RAMSIN
+- **Forme et capital :** société par actions simplifiée (SAS), capital social : 1 euro
+- **Siège social :** 27 rue des Frères Lumière, 94260 Fresnes, France
+- **Immatriculation :** RCS Créteil 941 420 408, SIRET 941 420 408 00010
+- **Numéro de TVA intracommunautaire :** FR21 941 420 408
+- **Email :** contact@ramsin.fr
+- **Téléphone :** 07 61 51 88 90
 
 Dans ces CGV, « nous » désigne le vendeur et « vous » désigne l'acheteur. Toutes les informations sur le vendeur sont dans les [mentions légales](/mentions-legales).
 
@@ -48,7 +48,7 @@ Le pass donne accès aux fonctions Premium de tous les parcours disponibles sur 
 
 ### Durée
 
-- Le pass dure 3 mois à partir de son activation [À VÉRIFIER : durée provisoire (décision n° 2) ; le site calcule la date de fin en nombre de jours : indiquer ici le nombre exact de jours configuré, par exemple 90 jours].
+- Le pass existe en trois durées, au choix au moment de l'achat : 1 mois (30 jours), 3 mois (90 jours) ou 6 mois (180 jours), à partir de son activation. La date de fin exacte est affichée avant le paiement. [À VÉRIFIER : durées configurées dans le back-office au lancement (décision n° 32)]
 - La date de fin est indiquée avant le paiement, dans l'email de confirmation et dans votre espace personnel.
 - Si vous achetez un nouveau pass avant la fin du pass en cours, la durée du nouveau pass s'ajoute à la date de fin du pass en cours.
 
@@ -73,8 +73,8 @@ Le pass donne accès aux fonctions Premium de tous les parcours disponibles sur 
 
 ## 4. Prix
 
-- Prix du pass : **19 € TTC** [À VÉRIFIER : prix provisoire, décision n° 2].
-- Le prix est indiqué en euros, toutes taxes comprises. [À COMPLÉTER : régime de TVA du vendeur ; en cas de franchise en base, ajouter « TVA non applicable, article 293 B du CGI »]
+- Prix du pass : **9 € TTC pour 1 mois**, **14 € TTC pour 3 mois**, **19 € TTC pour 6 mois** [À VÉRIFIER : prix configurés dans le back-office au lancement, décision n° 32].
+- Le prix est indiqué en euros, toutes taxes comprises (TVA française incluse). [À VÉRIFIER : régime de TVA de RAMSIN avec son expert-comptable ; le numéro de TVA est actif]
 - Il n'y a pas de frais supplémentaires.
 - Le prix appliqué est celui affiché au moment de la commande. Un changement de prix ne s'applique jamais à un pass déjà payé.
 
@@ -86,7 +86,7 @@ Voici les étapes d'une commande :
 2. Vous vous connectez à votre compte, ou vous en créez un. Votre adresse email doit être confirmée.
 3. Un récapitulatif affiche le nom du pass, son contenu, sa durée, sa date de fin et son prix TTC.
 4. Vous acceptez les présentes CGV.
-5. Vous demandez l'accès immédiat au contenu Premium et vous reconnaissez que vous perdez ainsi votre droit de rétractation (voir l'article 7). La case n'est jamais cochée à l'avance.
+5. Vous demandez l'accès immédiat au contenu Premium et vous renoncez au délai légal de rétractation de 14 jours (voir l'article 7). La garantie « satisfait ou remboursé » de 7 jours reste valable (voir l'article 7 bis). La case n'est jamais cochée à l'avance.
 6. Vous validez la commande avec un bouton qui indique clairement que la commande vous oblige à payer. [À VÉRIFIER : libellé du bouton de validation, sur notre site ou sur la page Stripe, conforme à l'article L. 221-14 du Code de la consommation (« commande avec obligation de paiement » ou formule aussi claire)]
 7. Vous payez sur la page sécurisée de notre prestataire de paiement, Stripe.
 
@@ -120,14 +120,14 @@ Selon l'article L. 221-28, 13° du Code de la consommation, le droit de rétract
 ### Comment cela s'applique au pass Premium
 
 - Le pass Premium donne un accès immédiat à un contenu numérique en ligne.
-- Avant de payer, vous cochez une case : « Je demande à accéder tout de suite au contenu Premium. Je reconnais que je perds ainsi mon droit de rétractation. » [À VÉRIFIER : libellé définitif de la case]
+- Avant de payer, vous cochez une case : « Je veux accéder tout de suite au Premium. Je renonce au délai légal de rétractation de 14 jours. La garantie Repère reste valable : remboursé sur simple demande pendant 7 jours. » Si vous avez déjà utilisé la garantie (article 7 bis), la dernière phrase n'apparaît pas. [À VÉRIFIER : juriste, libellé définitif de la case : vaut-il accord exprès et renoncement exprès au sens de l'article L. 221-28, 13° ?]
 - Après le paiement, nous vous envoyons un email qui confirme votre commande, votre accord pour l'accès immédiat et votre reconnaissance de la perte du droit de rétractation, avec les présentes CGV. [À VÉRIFIER : l'email de confirmation d'achat doit contenir cette confirmation (condition c) ; le modèle d'email actuel ne la contient pas encore]
 - Votre accès commence dès la confirmation du paiement. À partir de ce moment, vous ne pouvez plus vous rétracter.
 - Le pass n'est vendu qu'avec un accès immédiat. Si vous ne souhaitez pas d'accès immédiat, ne passez pas commande. [À VÉRIFIER : validité de ce choix commercial]
 
 [À VÉRIFIER : un pass acheté pendant un pass en cours prolonge la date de fin ; l'accès supplémentaire ne commence donc réellement qu'à la fin du premier pass. Vérifier si le droit de rétractation est bien perdu dès l'achat dans ce cas, ou s'il faut l'expliquer autrement]
 
-Cela ne change rien à vos autres droits : la garantie légale de conformité (article 8) et le remboursement en cas de dysfonctionnement (article 9) s'appliquent toujours.
+Cela ne change rien à vos autres droits : la garantie légale de conformité (article 8) et le remboursement en cas de dysfonctionnement (article 9) s'appliquent toujours. Notre garantie commerciale « satisfait ou remboursé » de 7 jours s'y ajoute (article 7 bis).
 
 ### Si vous avez gardé votre droit de rétractation
 
@@ -141,6 +141,31 @@ Si l'une des conditions a), b) ou c) n'est pas remplie, vous gardez votre droit 
 
 [À VÉRIFIER : qualification du pass. L'article liminaire du Code de la consommation distingue le « contenu numérique » (6°) et le « service numérique » (7°). Si le pass est qualifié de service numérique (suivi de progression, favoris, examens enregistrés…), l'exception du 13° ne s'applique pas : la personne peut se rétracter pendant 14 jours et ne doit qu'un montant proportionnel au service déjà fourni, si elle a demandé expressément que l'exécution commence avant la fin du délai (article L. 221-25). À trancher avant la mise en ligne, car l'article 7 en dépend.]
 
+## 7 bis. Garantie « satisfait ou remboursé »
+
+En plus de vos droits légaux, nous prenons un engagement commercial : si le pass Premium ne vous convient pas, nous vous remboursons, sur simple demande, sans que vous ayez à donner de raison.
+
+### Les conditions
+
+- **Ce qui est concerné :** le pass Premium acheté pour vous-même, quelle que soit sa durée (1, 3 ou 6 mois). Les packs de places achetés par une structure (article 17) ne sont pas concernés.
+- **Le délai :** 7 jours après le paiement. La date et l'heure limites sont indiquées dans votre compte, dans la rubrique « Mes achats », et sur le reçu de la commande.
+- **Comment demander :** avec le bouton « Demander le remboursement » de votre compte (rubrique « Mes achats » ou reçu de la commande). Si le bouton ne fonctionne pas, écrivez-nous avec le [formulaire de contact](/contact) avant la fin du délai : votre demande est prise en compte à la date de votre message.
+- **Une seule fois par personne :** si vous avez déjà été remboursé une fois, au titre de cette garantie, par un geste de notre part ou après une contestation du paiement auprès de votre banque, la garantie ne s'applique plus à vos achats suivants. Le formulaire de paiement vous le dit avant l'achat. Créer un autre compte pour en bénéficier de nouveau n'est pas permis. [À VÉRIFIER : juriste, opposabilité de cette limite ; aujourd'hui, le site la vérifie compte par compte]
+- **Pas deux fois la même commande :** une commande déjà remboursée, ou dont le paiement a été contesté auprès de votre banque, ne peut pas être remboursée une deuxième fois.
+
+### Ce qui se passe après votre demande
+
+- Votre accès Premium lié à cette commande s'arrête tout de suite, au moment de la demande, sans attendre la fin des 7 jours. Si un autre pass acheté ensuite devait commencer après celui-ci, il commence tout de suite, pour la même durée.
+- Nous vous remboursons la totalité du prix payé pour cette commande, avec le moyen de paiement utilisé pour l'achat. Le remboursement est lancé dès votre demande. Selon votre banque, l'argent arrive en général sous 5 à 10 jours ouvrés. [À VÉRIFIER : délai maximal à annoncer]
+- Nous vous confirmons la demande par email, avec le montant remboursé.
+- Votre compte gratuit, votre progression et l'offre gratuite restent disponibles.
+
+### Cette garantie et le droit de rétractation
+
+Cette garantie est un engagement commercial, en plus de la loi. Elle ne rétablit pas le droit de rétractation : pour avoir accès tout de suite au pass Premium, vous renoncez au délai légal de rétractation de 14 jours (article 7). Elle ne change rien non plus à la garantie légale de conformité (article 8) ni à nos engagements en cas de dysfonctionnement (article 9).
+
+[À VÉRIFIER : juriste, articulation entre la renonciation au droit de rétractation (article L. 221-28, 13° du Code de la consommation) et cette garantie commerciale de 7 jours. Points à trancher : 1) la renonciation reste-t-elle valable quand le contrat offre par ailleurs un remboursement sans motif pendant 7 jours ; 2) la garantie doit-elle suivre les règles de forme d'une « garantie commerciale » (articles L. 217-21 et suivants du Code de la consommation : écrit, contenu, rappel de la garantie légale) ; 3) le retrait immédiat de l'accès au moment de la demande et la limite « une fois par personne » sont-ils rédigés de façon opposable ; 4) l'option sans renonciation (rétractation de 14 jours, audit du 21/11/2026, P0-3, option A) reste-t-elle préférable.]
+
 ## 8. Garantie légale de conformité
 
 Vous bénéficiez de la garantie légale de conformité des contenus et services numériques (articles L. 224-25-12 et suivants du Code de la consommation).
@@ -150,21 +175,14 @@ Vous bénéficiez de la garantie légale de conformité des contenus et services
 
 [À VÉRIFIER : information obligatoire sur la garantie légale de conformité des contenus et services numériques (mention ou encadré fixé par décret) à reproduire ici]
 
-## 9. Dysfonctionnement et remboursement
-
-En plus de la garantie légale, nous prenons les engagements suivants (proposition à valider) :
+## 9. Dysfonctionnement
 
 - Si un problème technique de notre côté vous empêche d'utiliser les fonctions Premium, prévenez-nous avec le [formulaire de contact](/contact).
 - Nous corrigeons le problème le plus vite possible.
-- Si le problème dure plus de [À COMPLÉTER : durée, par exemple 48 heures] de suite, nous prolongeons votre pass d'une durée égale à l'interruption.
-- Si nous ne pouvons pas corriger le problème, nous vous remboursons [À COMPLÉTER : en totalité, ou au prorata de la durée restante].
-- Le remboursement est fait avec le moyen de paiement utilisé, au plus tard [À COMPLÉTER : délai, par exemple 14 jours] après notre accord. Il met fin à l'accès Premium lié à la commande.
+- Une interruption temporaire du site, par exemple une panne ou une maintenance, ne donne pas droit à une prolongation du pass ni à une compensation.
+- Cela ne réduit pas vos droits légaux : si un défaut empêche durablement d'utiliser le pass et qu'il n'est pas corrigé dans un délai raisonnable, la garantie légale de conformité s'applique (article 8), avec une réduction du prix ou la fin du contrat et son remboursement.
 
-Ces engagements ne s'appliquent pas :
-
-- aux problèmes causés par votre matériel ou votre connexion à internet ;
-- à une utilisation contraire aux [CGU](/cgu) ;
-- aux maintenances annoncées à l'avance sur le site, dans la limite de [À COMPLÉTER : durée maximale d'une maintenance prévue].
+[À VÉRIFIER : juriste, l'absence de compensation commerciale ne doit pas être lue comme une limite de la garantie légale de conformité (clause abusive, article R. 212-1 du Code de la consommation)]
 
 ## 10. Pas de garantie de réussite
 
@@ -182,8 +200,8 @@ Ces engagements ne s'appliquent pas :
 ## 12. Service client et réclamations
 
 - Avec le [formulaire de contact](/contact)
-- Par email : [À COMPLÉTER : adresse email du service client]
-- Délai de réponse : [À COMPLÉTER : délai de réponse ; l'email d'accusé de réception annonce aujourd'hui « 3 jours ouvrés »]
+- Par email : contact@ramsin.fr
+- Délai de réponse : 3 jours ouvrés
 
 Pour une réclamation, indiquez l'adresse email de votre compte et le numéro de commande (il figure dans l'email de confirmation). N'envoyez jamais votre numéro de carte bancaire.
 
@@ -258,7 +276,9 @@ La structure voit, pour chaque place activée, l'adresse email masquée de la pe
 
 Le droit de rétractation des consommateurs ne s'applique pas aux commandes passées pour une structure. [À VÉRIFIER : cas des structures de cinq salariés au plus (article L221-3 du Code de la consommation) et des associations agissant comme non-professionnels]
 
-Les places non activées ne sont pas remboursées, sauf dysfonctionnement du service (article 9). [À VÉRIFIER]
+Les places non activées ne sont pas remboursées, sauf application de la garantie légale de conformité (article 8). [À VÉRIFIER]
+
+La garantie « satisfait ou remboursé » de l'article 7 bis ne s'applique pas aux packs de places.
 
 ## Annexe : formulaire de rétractation
 

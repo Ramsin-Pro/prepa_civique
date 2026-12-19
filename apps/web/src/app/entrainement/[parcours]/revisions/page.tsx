@@ -18,11 +18,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ parcour
   if (!path?.active) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <TrainingHeader pathTitle={path.title} title="Mes révisions">
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:pt-4">
+      <TrainingHeader pathTitle={path.title} pathSlug={path.slug} title="Mes révisions" href={`/entrainement/${path.slug}/revisions`}>
         Les questions que vous avez manquées, et celles qu’il est temps de revoir pour ne pas les oublier.
       </TrainingHeader>
-      <div className="mt-6">
+      <div className="sm:mt-2">
         <Quiz pathSlug={path.slug} mode="review" />
       </div>
     </div>

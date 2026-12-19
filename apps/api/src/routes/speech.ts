@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { limiter } from '../http/rate-limit.js';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
@@ -8,7 +8,9 @@ import { learnerKey } from '../http/learner.js';
 import { idParam } from '../http/params.js';
 import { accessOf, isFreeQuestion } from '../premium/access.js';
 import { ANSWER_TOKEN_PATTERN, answerToken } from '../questions/answer-ids.js';
+import { inOpenExam } from '../questions/exam-attempts.js';
 import { correctAnswerOf } from '../questions/logic.js';
+import { assertCanReveal } from '../questions/reveal.js';
 import { visibleStatuses, visibleWhere } from '../questions/visibility.js';
 import { speechClip, speechConfigured } from '../speech/azure.js';
 import { correctionSpeech, questionSpeech, sentence, sheetSpeech } from '../speech/text.js';
@@ -19,7 +21,7 @@ import { correctionSpeech, questionSpeech, sentence, sheetSpeech } from '../spee
 export const speechRouter = Router();
 
 speechRouter.use(
-  rateLimit({
+  limiter({
     windowMs: 15 * 60 * 1000,
     limit: 300,
     standardHeaders: 'draft-8',
@@ -35,7 +37,7 @@ speechRouter.get('/status', (_req, res) => {
 
 // Chaque extrait absent du cache coûte une synthèse Azure, puis une place dans le cache : les synthèses nouvelles
 // sont limitées par adresse IP. Au-delà, le navigateur lit le texte avec sa propre voix.
-const synthesisLimiter = rateLimit({
+const synthesisLimiter = limiter({
   windowMs: 60 * 60 * 1000,
   limit: 30,
   standardHeaders: false,
@@ -95,27 +97,38 @@ speechRouter.get('/question/:id', async (req, res) => {
   await sendClip(req, res, questionSpeech(question.statement, tokens.map((token) => textByToken.get(token)!)), 'private');
 });
 
+// `ecoute=1` : révision à l'écoute (R8), la correction suit la question sans réponse de la personne.
+const correctionQuery = z.object({ ecoute: z.literal('1').optional() });
+
 speechRouter.get('/correction/:id', async (req, res) => {
   const id = idParam.parse(req.params.id);
+  const { ecoute } = correctionQuery.parse(req.query);
   const question = await prisma.question.findFirst({
     where: { id, ...visibleWhere },
-    select: { explanation: true, answers: { select: { id: true, text: true, isCorrect: true } } },
+    select: {
+      explanation: true,
+      answers: { select: { id: true, text: true, isCorrect: true } },
+      paths: { where: { path: { active: true } }, select: { pathId: true } },
+    },
   });
   if (!question) throw notFound('Question introuvable.');
 
-  // La correction s'écoute après une réponse, ou à la fin d'un examen blanc, jamais pendant (§5).
-  const learner = learnerKey(req);
-  const [answered, inEndedExam, inRunningExam] = learner
-    ? await Promise.all([
-        prisma.visitorQuestionState.count({ where: { learnerKey: learner, questionId: id } }),
-        prisma.examAttemptQuestion.count({ where: { questionId: id, attempt: { learnerKey: learner, endedAt: { not: null } } } }),
-        prisma.examAttemptQuestion.count({
-          where: { questionId: id, attempt: { learnerKey: learner, endedAt: null, expiresAt: { gt: new Date() } } },
-        }),
-      ])
-    : [0, 0, 0];
-  if ((answered === 0 && inEndedExam === 0) || inRunningExam > 0) {
-    throw new HttpError(403, 'not_answered', 'La correction s’écoute après votre réponse.');
+  if (ecoute) {
+    // Mêmes garde-fous que GET /api/training/questions/:id/reveal : droits d'affichage, jamais pendant un examen.
+    await assertCanReveal(req, id, question.paths.map((path) => path.pathId));
+  } else {
+    // La correction s'écoute après une réponse, ou à la fin d'un examen blanc, jamais pendant (§5).
+    const learner = learnerKey(req);
+    const [answered, inEndedExam, inRunningExam] = learner
+      ? await Promise.all([
+          prisma.visitorQuestionState.count({ where: { learnerKey: learner, questionId: id } }),
+          prisma.examAttemptQuestion.count({ where: { questionId: id, attempt: { learnerKey: learner, endedAt: { not: null } } } }),
+          inOpenExam(learner, id),
+        ])
+      : [0, 0, false];
+    if ((answered === 0 && inEndedExam === 0) || inRunningExam) {
+      throw new HttpError(403, 'not_answered', 'La correction s’écoute après votre réponse.');
+    }
   }
 
   const correctId = correctAnswerOf(question.answers);
@@ -127,7 +140,7 @@ speechRouter.get('/sheet/:slug', async (req, res) => {
   const slug = z.string().min(1).max(120).parse(req.params.slug);
   const sheet = await prisma.revisionSheet.findFirst({
     where: { slug, status: { in: visibleStatuses } },
-    select: { title: true, summary: true, keyPoints: true },
+    select: { title: true, summary: true, keyPoints: true, essentials: true, memoryTip: true },
   });
   if (!sheet) throw notFound('Fiche introuvable.');
   await sendClip(req, res, sheetSpeech(sheet), 'public');

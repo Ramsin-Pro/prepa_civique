@@ -88,13 +88,23 @@ Nous ne gérons pas les inscriptions. Les informations officielles sont sur [for
 
 Oui. Le site officiel [formation-civique.interieur.gouv.fr](https://formation-civique.interieur.gouv.fr) propose des fiches par thème. Il indique que la préparation peut se faire gratuitement.
 
-Sur notre site, vous pouvez aussi vous entraîner gratuitement, sans compte.
+Sur notre site, vous pouvez essayer 40 questions sans inscription. Ensuite, créez un compte gratuit : vous avez 20 questions par thème et 1 examen blanc.
 
 ## Les parcours
 
 ### Qu'est-ce qu'un parcours ?
 
 Un parcours, c'est une préparation pour une mention de l'examen : CSP, carte de résident ou naturalisation. Chaque parcours a ses propres questions. Tous les parcours couvrent les cinq thèmes de l'examen.
+
+### Combien de questions y a-t-il ?
+
+Cela dépend du parcours :
+
+- carte de séjour pluriannuelle (CSP) : 221 questions, soit les 191 énoncés de la liste officielle et 30 mises en situation rédigées par Repère ;
+- carte de résident : 239 questions, soit les 209 énoncés de la liste officielle et 30 mises en situation rédigées par Repère ;
+- naturalisation : 288 questions, soit les 258 énoncés de la liste officielle et 30 mises en situation rédigées par Repère.
+
+Les mises en situation de l'examen officiel ne sont pas publiques : celles du site sont écrites par notre équipe, pour s'entraîner. [À VÉRIFIER : chiffres au lancement]
 
 ### Quels parcours sont disponibles ?
 
@@ -124,9 +134,11 @@ Oui, à tout moment, dans votre profil. Sans compte, choisissez simplement un au
 
 ### Faut-il un compte pour s'entraîner ?
 
-Non. Vous pouvez vous entraîner gratuitement sans compte. Un cookie garde votre progression sur ce navigateur (voir la page [Gestion des cookies](/cookies)).
+Pour essayer, non. Vous pouvez faire 40 questions sans inscription. Elles sont corrigées et expliquées. Un cookie garde vos réponses sur ce navigateur (voir la page [Gestion des cookies](/cookies)).
 
-Un compte permet de retrouver votre progression sur un autre appareil. Il est obligatoire pour acheter le pass Premium.
+Pour continuer, il faut un compte gratuit. Vos réponses de l'essai sont gardées. L'examen blanc et la révision à l'écoute demandent aussi un compte.
+
+Le compte permet aussi de retrouver votre progression sur un autre appareil. Il est obligatoire pour acheter le pass Premium.
 
 ### Que faut-il pour créer un compte ?
 
@@ -134,12 +146,24 @@ Une adresse email et un mot de passe. C'est tout.
 
 Nous ne demandons jamais de pièce d'identité, de titre de séjour ou de justificatif.
 
+Après le formulaire, vous êtes connecté tout de suite. Vous continuez là où vous étiez.
+
+### Pourquoi confirmer mon adresse email ?
+
+Après l'inscription, nous vous envoyons un email avec un lien. Touchez ce lien quand vous pouvez.
+
+Sans confirmation, vous pouvez déjà vous entraîner, passer votre examen blanc gratuit et réviser à l'écoute. Mais vous ne pouvez pas acheter le pass Premium, ni activer une place offerte par une structure.
+
+Tant que l'adresse n'est pas confirmée, un bandeau en haut du site vous le rappelle.
+
+Un compte jamais confirmé est supprimé après 30 jours. [À VÉRIFIER : durée de conservation encore à l'état de proposition dans la politique de confidentialité]
+
 ### Je n'ai pas reçu l'email de confirmation. Que faire ?
 
 - Attendez quelques minutes.
 - Regardez dans vos courriers indésirables (spams).
 - Vérifiez l'adresse email que vous avez écrite.
-- Demandez un nouvel email. Le lien est valable 48 heures.
+- Demandez un nouvel email avec le bouton « Renvoyer l'email », dans le bandeau en haut du site. Le lien est valable 48 heures. Vous pouvez demander un email par minute, 5 par jour au maximum.
 
 Toujours rien ? Écrivez-nous avec le [formulaire de contact](/contact).
 
@@ -149,7 +173,7 @@ Sur la page de connexion, choisissez « Mot de passe oublié ». Vous recevez un
 
 ### Je me suis entraîné sans compte. Est-ce que je perds ma progression si je crée un compte ?
 
-Non. Quand vous vous connectez sur le même navigateur, votre progression est ajoutée à votre compte.
+Non. Créez votre compte sur le même navigateur : vos réponses de l'essai sont ajoutées à votre compte. Si vous avez déjà un compte, connectez-vous sur ce navigateur : c'est pareil.
 
 ### Comment changer mon email ou mon mot de passe ?
 
@@ -181,7 +205,7 @@ Seulement ce qui est nécessaire pour faire fonctionner le site. Pas de publicit
 
 ### Combien coûte le pass Premium ?
 
-19 € TTC, payés une seule fois, pour 3 mois d'accès. [À VÉRIFIER : prix et durée provisoires]
+Vous choisissez la durée : 9 € TTC pour 1 mois, 14 € TTC pour 3 mois ou 19 € TTC pour 6 mois. Vous payez une seule fois, sans abonnement. Si votre examen approche, 1 mois suffit souvent ; s'il est dans plusieurs mois, le pass de 3 ou 6 mois revient moins cher par jour. [À VÉRIFIER : prix au lancement, décision n° 32]
 
 ### Est-ce un abonnement ?
 
@@ -228,9 +252,16 @@ Oui. La durée du nouveau pass s'ajoute à la date de fin de votre pass actuel.
 
 ### Puis-je être remboursé ?
 
-Votre accès commence tout de suite après le paiement. Avant de payer, vous demandez cet accès immédiat et vous reconnaissez que vous perdez votre droit de rétractation de 14 jours.
+Oui : c'est la garantie « satisfait ou remboursé ». Pendant 7 jours après le paiement, vous pouvez demander le remboursement de votre pass Premium, sans donner de raison. Vous le faites depuis votre compte, dans « Mes achats », avec le bouton « Demander le remboursement ».
 
-Mais si un problème technique de notre côté vous empêche d'utiliser le pass, écrivez-nous. Nous corrigeons le problème, nous prolongeons votre pass ou nous vous remboursons, selon les [conditions générales de vente](/cgv).
+- Votre accès Premium s'arrête tout de suite, au moment de la demande.
+- L'argent revient sur le moyen de paiement utilisé. Selon votre banque, il arrive en général sous 5 à 10 jours ouvrés.
+- La garantie vaut une seule fois par personne. Si vous avez déjà été remboursé une fois, elle ne vaut plus pour vos achats suivants.
+- Elle concerne les pass de 1, 3 ou 6 mois. Elle ne concerne pas les packs de places achetés par une association ou une structure.
+
+Pourquoi une case « Je renonce au délai légal de rétractation » avant de payer ? La loi demande votre accord pour que l'accès commence tout de suite. La garantie de 7 jours reste valable.
+
+En dehors de cette garantie, si un problème technique de notre côté vous empêche d'utiliser le pass, écrivez-nous. Nous corrigeons le problème, nous prolongeons votre pass ou nous vous remboursons, selon les [conditions générales de vente](/cgv).
 
 ### Le pass Premium garantit-il la réussite ?
 
@@ -246,7 +277,7 @@ Toujours rien ? Écrivez-nous avec le [formulaire de contact](/contact). Indique
 
 ### Le site est-il gratuit ?
 
-Oui, l'entraînement de base est gratuit, sans compte : 1 examen blanc complet et 10 questions par thème. [À VÉRIFIER : limites provisoires]
+Oui, l'entraînement de base est gratuit. Sans compte, vous pouvez essayer 40 questions. Avec un compte gratuit : 20 questions par thème et 1 examen blanc complet.
 
 Pour aller plus loin, il existe le pass Premium.
 
@@ -289,9 +320,9 @@ Seulement pour garder votre progression et vous garder connecté. Il n'y a pas d
 ### Comment contacter le support ?
 
 - Avec le [formulaire de contact](/contact) : votre email, le sujet et votre message.
-- Par email : [À COMPLÉTER : adresse email du support].
+- Par email : contact@ramsin.fr.
 
-Nous répondons en [À COMPLÉTER : délai de réponse ; l'email d'accusé de réception annonce aujourd'hui « 3 jours ouvrés »].
+Nous répondons en 3 jours ouvrés au plus.
 
 ### Le support peut-il m'aider pour mon dossier ?
 
